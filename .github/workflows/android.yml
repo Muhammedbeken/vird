@@ -46,3 +46,58 @@ jobs:
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Vird 1.0.${{ github.run_number }}" --notes "Otomatik derleme" --latest
           gh release edit latest --title "Vird 1.0.${{ github.run_number }}" --latest
           gh release upload latest vird.apk --clobber
+
+  # Google Play paketi (.aab). Yükleme anahtarı GitHub > Settings > Secrets and variables > Actions
+  # bölümüne eklenene kadar bu iş kendiliğinden atlanır.
+  play:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Yükleme anahtarı var mı
+        id: key
+        env:
+          KS: ${{ secrets.VIRD_UPLOAD_KEYSTORE }}
+        run: |
+          if [ -z "$KS" ]; then echo "has=0" >> "$GITHUB_OUTPUT"; echo "Yükleme anahtarı eklenmemiş, Play paketi atlandı."; exit 0; fi
+          echo "has=1" >> "$GITHUB_OUTPUT"
+
+      - if: steps.key.outputs.has == '1'
+        uses: actions/checkout@v4
+
+      - if: steps.key.outputs.has == '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - if: steps.key.outputs.has == '1'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - if: steps.key.outputs.has == '1'
+        name: Play paketi derle
+        env:
+          KS: ${{ secrets.VIRD_UPLOAD_KEYSTORE }}
+          VIRD_KEYSTORE_PASS: ${{ secrets.VIRD_UPLOAD_PASSWORD }}
+          VIRD_KEY_ALIAS: upload
+          VIRD_STORE: '1'
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          export VIRD_KEYSTORE="$RUNNER_TEMP/upload.jks"
+          npm ci
+          npx cap add android
+          node scripts/android-setup.js
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+          grep -h "targetSdk" variables.gradle app/build.gradle || true
+          cp app/build/outputs/bundle/release/app-release.aab ../vird-play.aab
+          rm -f "$RUNNER_TEMP/upload.jks"
+
+      - if: steps.key.outputs.has == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vird-play-aab
+          path: vird-play.aab
+          retention-days: 30
