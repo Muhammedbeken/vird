@@ -5,66 +5,103 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
+    function nowMs() { return request.time.toMillis(); }
     function hasDev() { return signedIn() && exists(/databases/$(database)/documents/devices/$(uid())); }
     function me() { return get(/databases/$(database)/documents/devices/$(uid())).data.pid; }
     function meAfter() { return getAfter(/databases/$(database)/documents/devices/$(uid())).data.pid; }
-    function myGroups() { return get(/databases/$(database)/documents/people/$(me())).data.groups; }
-    function inGroup(g) { return hasDev() && myGroups().hasAny([g]); }
-    function joined(g) { return exists(/databases/$(database)/documents/groups/$(g)/joins/$(uid())); }
-    function joinedAfter(g) { return existsAfter(/databases/$(database)/documents/groups/$(g)/joins/$(uid())); }
+    function person(p) { return get(/databases/$(database)/documents/people/$(p)).data; }
+    function personAfter(p) { return getAfter(/databases/$(database)/documents/people/$(p)).data; }
+    function grp(g) { return get(/databases/$(database)/documents/groups/$(g)).data; }
+    function myGroups() { return person(me()).groups; }
+    // Üye sayılmak için hem kişinin grup listesinde hem grubun üye listesinde olmak gerekir.
+    function inGroup(g) { return hasDev() && myGroups().hasAny([g]) && grp(g).members.hasAny([me()]); }
     function invite(t) { return get(/databases/$(database)/documents/invites/$(t)).data; }
+    function liveInvite(t, g) { return invite(t).gid == g && invite(t).exp > nowMs(); }
+    function joinPath(g) { return /databases/$(database)/documents/groups/$(g)/joins/$(uid()); }
+    // Katılım kaydı ancak bağlı olduğu davet hâlâ geçerliyse işe yarar.
+    function joinLive(g) { return exists(joinPath(g)) && liveInvite(get(joinPath(g)).data.invite, g); }
+    function joinLiveAfter(g) { return existsAfter(joinPath(g)) && liveInvite(getAfter(joinPath(g)).data.invite, g); }
     // eski "families" yapısından bir kerelik taşıma için
     function oldDev(g) { return signedIn() && exists(/databases/$(database)/documents/families/$(g)/devices/$(uid())); }
 
     match /devices/{d} {
+      function N() { return request.resource.data; }
       allow read: if signedIn() && d == uid();
       allow delete: if signedIn() && d == uid();
       allow create, update: if signedIn() && d == uid() && (
         // yeni kişi (aynı işlemde oluşturuluyor)
-        (!exists(/databases/$(database)/documents/people/$(request.resource.data.pid)) &&
-          getAfter(/databases/$(database)/documents/people/$(request.resource.data.pid)).data.owner == uid()) ||
-        // davetle katıldığı gruptaki mevcut kişiyi sahiplenme (telefon değişimi)
-        (request.resource.data.joined is string && request.resource.data.joined != '' &&
-          joinedAfter(request.resource.data.joined) &&
-          getAfter(/databases/$(database)/documents/people/$(request.resource.data.pid)).data.groups.hasAny([request.resource.data.joined])) ||
+        (!exists(/databases/$(database)/documents/people/$(N().pid)) &&
+          personAfter(N().pid).owner == uid()) ||
+        // mevcut kişiyi sahiplenme (telefon değişimi, telefonsuz üyenin telefon alması):
+        // sadece o kişi için üretilmiş, süresi geçmemiş davetle
+        (N().joined is string && N().invite is string &&
+          liveInvite(N().invite, N().joined) && invite(N().invite).target == N().pid &&
+          joinLiveAfter(N().joined) &&
+          personAfter(N().pid).groups.hasAny([N().joined])) ||
         // taşıma: eski ailedeki kendi kaydı
-        (oldDev(request.resource.data.joined) &&
-          get(/databases/$(database)/documents/families/$(request.resource.data.joined)/devices/$(uid())).data.mid == request.resource.data.pid)
+        (oldDev(N().joined) &&
+          get(/databases/$(database)/documents/families/$(N().joined)/devices/$(uid())).data.mid == N().pid)
       );
     }
 
     match /invites/{t} {
+      function N() { return request.resource.data; }
       allow get: if signedIn();
-      allow create: if inGroup(request.resource.data.gid) && request.resource.data.exp is int;
+      allow create: if inGroup(N().gid) &&
+        N().keys().hasOnly(['gid', 'gname', 'gtype', 'by', 'created', 'exp', 'target', 'fname']) &&
+        N().exp is int && N().exp > nowMs() && N().exp <= nowMs() + 7 * 86400000 + 3600000 &&
+        // kişiye özel davet: telefonsuz üye için herkes; telefonlu üye için kendisi ya da grup sahibi
+        (!('target' in N()) || (N().target is string && grp(N().gid).members.hasAny([N().target]) &&
+          N().exp <= nowMs() + 86400000 + 3600000 &&
+          (N().target == me() || grp(N().gid).owner == me() || person(N().target).managed == true)));
+      // Grup üyesi daveti iptal edebilir; kişiye özel davet kullanılınca sahiplenen siler (tek kullanımlık).
+      allow delete: if signedIn() && (inGroup(resource.data.gid) ||
+        (resource.data.get('target', '') != '' && meAfter() == resource.data.target));
     }
 
     match /people/{pid} {
+      function D() { return resource.data; }
+      function N() { return request.resource.data; }
       function P() { return get(/databases/$(database)/documents/people/$(pid)).data; }
-      function addedGroups() { return request.resource.data.groups.removeAll(resource.data.groups); }
+      function addedG() { return N().groups.removeAll(D().groups); }
+      function removedG() { return D().groups.removeAll(N().groups); }
       function addOk() {
-        return addedGroups().size() == 0 || (addedGroups().size() == 1 && (
-          joinedAfter(addedGroups()[0]) ||
-          getAfter(/databases/$(database)/documents/groups/$(addedGroups()[0])).data.owner == pid));
+        return addedG().size() == 0 || (addedG().size() == 1 && (
+          joinLiveAfter(addedG()[0]) ||
+          getAfter(/databases/$(database)/documents/groups/$(addedG()[0])).data.owner == pid));
+      }
+      function validP() {
+        return N().name is string && N().name.size() > 0 && N().name.size() <= 60 &&
+          N().groups is list && N().groups.size() <= 20 &&
+          (!('tasks' in N()) || (N().tasks is list && N().tasks.size() <= 150));
       }
       allow read: if signedIn() && (
         resource.data.owner == uid() ||
         (hasDev() && (me() == pid || myGroups().hasAny(resource.data.groups))) ||
         oldDev(resource.data.groups[0]));
-      allow create: if signedIn() && (
-        (request.resource.data.owner == uid() && request.resource.data.groups.size() == 0) ||
-        (request.resource.data.owner == uid() && request.resource.data.groups.size() == 1 && joinedAfter(request.resource.data.groups[0])) ||
-        (request.resource.data.managed == true && request.resource.data.groups.size() == 1 && inGroup(request.resource.data.groups[0])) ||
-        (request.resource.data.groups.size() == 1 && oldDev(request.resource.data.groups[0])));
-      allow update: if signedIn() && (
+      allow create: if signedIn() && validP() && (
+        (N().owner == uid() && N().groups.size() == 0) ||
+        (N().owner == uid() && N().groups.size() == 1 && joinLiveAfter(N().groups[0])) ||
+        (N().managed == true && N().groups.size() == 1 && inGroup(N().groups[0])) ||
+        (N().groups.size() == 1 && oldDev(N().groups[0])));
+      allow update: if signedIn() && validP() && (
         (meAfter() == pid && addOk()) ||
-        (resource.data.managed == true && inGroup(resource.data.groups[0]) && request.resource.data.groups == resource.data.groups));
+        // telefonsuz üyeyi gruptakiler düzenler; grubu, sahibini ve türünü değiştiremez
+        (D().managed == true && N().managed == true && inGroup(D().groups[0]) &&
+          N().groups == D().groups && N().owner == D().owner) ||
+        // grup sahibi bir üyeyi çıkarırken o grubu kişinin listesinden siler
+        (N().diff(D()).affectedKeys().hasOnly(['groups']) && addedG().size() == 0 &&
+          removedG().size() == 1 && hasDev() && grp(removedG()[0]).owner == me()));
       allow delete: if signedIn() && (
         (hasDev() && me() == pid) ||
         (resource.data.managed == true && inGroup(resource.data.groups[0])));
 
       match /logs/{k} {
         allow read: if signedIn() && hasDev() && (me() == pid || myGroups().hasAny(P().groups));
-        allow write: if signedIn() && (
+        allow delete: if signedIn() && (
+          (hasDev() && me() == pid) ||
+          (P().managed == true && inGroup(P().groups[0])));
+        allow create, update: if signedIn() && request.resource.data.size() <= 1000 && (
           (hasDev() && me() == pid) ||
           (P().managed == true && inGroup(P().groups[0])) ||
           oldDev(P().groups[0]));
@@ -72,22 +109,61 @@ service cloud.firestore {
     }
 
     match /groups/{g} {
-      allow read: if signedIn() && (inGroup(g) || joined(g) || oldDev(g));
+      function D() { return resource.data; }
+      function N() { return request.resource.data; }
+      function changed() { return N().diff(D()).affectedKeys(); }
+      function addedM() { return N().members.removeAll(D().members); }
+      function removedM() { return D().members.removeAll(N().members); }
+      function nameKeys() { return N().get('names', {}).diff(D().get('names', {})).affectedKeys(); }
+      function amOwner() { return hasDev() && D().owner == me(); }
+      function validG() {
+        return N().name is string && N().name.size() <= 60 &&
+          N().members is list && N().members.size() <= 60 &&
+          (!('tasks' in N()) || (N().tasks is list && N().tasks.size() <= 150));
+      }
+      // ekleme: sadece aynı işlemde bu grup için oluşturulan telefonsuz üye
+      function addOkG() {
+        return addedM().size() == 0 || (addedM().size() == 1 &&
+          personAfter(addedM()[0]).managed == true && personAfter(addedM()[0]).groups == [g]);
+      }
+      // çıkarma: kendisi, telefonsuz bir üye ya da (sahipse) herkes
+      function removeOkG() {
+        return removedM().size() == 0 || amOwner() || removedM() == [me()] ||
+          (removedM().size() == 1 && person(removedM()[0]).managed == true);
+      }
+      function namesOkG() { return amOwner() || nameKeys().hasOnly([me()]); }
+      // sahiplik: sahip devredebilir; sahip gruptan çıkmışsa bir üye sahipliği alabilir
+      function ownerOkG() {
+        return N().owner == D().owner ||
+          (amOwner() && N().members.hasAny([N().owner])) ||
+          (!D().members.hasAny([D().owner]) && N().owner == me());
+      }
+      // davetle katılma: sadece kendini ekler, kendi adını yazar
+      function joinOnly() {
+        return joinLiveAfter(g) && changed().hasOnly(['members', 'names']) &&
+          addedM() == [meAfter()] && removedM().size() == 0 && nameKeys().hasOnly([meAfter()]);
+      }
+
+      allow read: if signedIn() && (inGroup(g) || joinLive(g) || oldDev(g));
       allow create: if signedIn() && (
-        (request.resource.data.owner == meAfter() &&
-          getAfter(/databases/$(database)/documents/people/$(request.resource.data.owner)).data.groups.hasAny([g])) ||
+        (N().owner == meAfter() && N().members == [meAfter()] && validG() &&
+          personAfter(N().owner).groups.hasAny([g])) ||
         oldDev(g));
-      allow update: if signedIn() && (inGroup(g) || joinedAfter(g));
+      allow update: if signedIn() && validG() && (
+        joinOnly() ||
+        (inGroup(g) && changed().hasOnly(['name', 'tasks', 'members', 'names', 'owner']) &&
+          addOkG() && removeOkG() && namesOkG() && ownerOkG()));
       allow delete: if hasDev() && resource.data.owner == me();
 
       match /joins/{d} {
         allow read: if signedIn() && d == uid();
         allow create, update: if signedIn() && d == uid() &&
-          invite(request.resource.data.invite).gid == g &&
-          invite(request.resource.data.invite).exp > request.time.toMillis();
+          liveInvite(request.resource.data.invite, g);
+        allow delete: if signedIn() && (d == uid() || (hasDev() && grp(g).owner == me()));
       }
       match /logs/{k} {
-        allow read, write: if inGroup(g) || oldDev(g);
+        allow read, delete: if inGroup(g) || oldDev(g);
+        allow create, update: if (inGroup(g) || oldDev(g)) && request.resource.data.size() <= 1000;
       }
     }
 

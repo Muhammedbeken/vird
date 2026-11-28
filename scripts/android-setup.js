@@ -49,20 +49,18 @@ const run = parseInt(process.env.GITHUB_RUN_NUMBER || '1', 10);
 const gPath = path.join(app, 'build.gradle');
 let g = fs.readFileSync(gPath, 'utf8');
 g = g.replace(/versionCode \d+/, `versionCode ${run}`).replace(/versionName "[^"]*"/, `versionName "1.0.${run}"`);
-// Mağaza sürümü: Play yükleme anahtarı GitHub gizli değişkenlerinden gelir (VIRD_KEYSTORE dosya yolu).
-// Anahtar yoksa deneme anahtarıyla imzalanır.
+// İmza: anahtar dosyası ve şifreler sadece GitHub gizli değişkenlerinden gelir; repoda anahtar ya da şifre tutulmaz.
+// Şifreler build.gradle'a yazılmaz, Gradle derleme sırasında ortam değişkeninden okur.
 const ks = process.env.VIRD_KEYSTORE;
-const sign = ks
-  ? { file: ks, sp: process.env.VIRD_KEYSTORE_PASS, alias: process.env.VIRD_KEY_ALIAS || 'upload', kp: process.env.VIRD_KEY_PASS || process.env.VIRD_KEYSTORE_PASS }
-  : { file: '../../keystore/vird-test.jks', sp: 'virdtest123', alias: 'vird', kp: 'virdtest123' };
+if (!ks) throw new Error('VIRD_KEYSTORE tanımlı değil. İmza anahtarını GitHub Secrets\'a ekle (KURULUM.md > İmza anahtarı).');
 if (!g.includes('signingConfigs')) {
   g = g.replace(/(\n\s*buildTypes \{)/, `
     signingConfigs {
         vird {
-            storeFile file(${JSON.stringify(sign.file)})
-            storePassword ${JSON.stringify(sign.sp)}
-            keyAlias ${JSON.stringify(sign.alias)}
-            keyPassword ${JSON.stringify(sign.kp)}
+            storeFile file(System.getenv("VIRD_KEYSTORE"))
+            storePassword System.getenv("VIRD_KEYSTORE_PASS")
+            keyAlias(System.getenv("VIRD_KEY_ALIAS") ?: "upload")
+            keyPassword(System.getenv("VIRD_KEY_PASS") ?: System.getenv("VIRD_KEYSTORE_PASS"))
         }
     }$1`);
   g = g.replace(/(release \{\s*\n)/, `$1            signingConfig signingConfigs.vird\n`);
@@ -76,4 +74,4 @@ const store = process.env.VIRD_STORE === '1';
 fs.writeFileSync(path.join(root, 'www', 'js', 'build.js'),
   `window.VIRD_BUILD=${run};window.VIRD_REPO=${JSON.stringify(repo)};window.VIRD_STORE=${store};\n`);
 
-console.log('Vird Android ayarları tamam. Sürüm 1.0.' + run + (repo ? ' / ' + repo : '') + (store ? ' / mağaza sürümü' : '') + (ks ? ' / yükleme anahtarı' : ' / deneme anahtarı'));
+console.log('Vird Android ayarları tamam. Sürüm 1.0.' + run + (repo ? ' / ' + repo : '') + (store ? ' / mağaza sürümü' : '') + ' / imza: ' + path.basename(ks));

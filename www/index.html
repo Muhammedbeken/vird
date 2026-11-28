@@ -835,6 +835,8 @@ const Plug=n=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugi
 const FV=()=>firebase.firestore.FieldValue;
 let ME=lsGet('vird:me')||'',GID=lsGet('vird:gid')||'',UID=null,db=null,gate={mode:'loading'};
 const tokenOf=u=>{ const m=String(u||'').match(/[?&]t=([A-Za-z0-9]{10,40})/); return m?m[1]:null; };
+// Uygulama kapalıyken dokunulan davet: bağlantı ve kişi kaydı hazır olana kadar burada bekler.
+let pendTok=null,lastTok='',lastTokAt=0;
 function load(){}
 const GTYPES={aile:'Aile',arkadas:'Arkadaşlar',ozel:'Özel grup'};
 const sharedLabel=()=>{ const G=state.groups[GID]; return G&&G.type==='aile'?'Ailece':'Grupça'; };
@@ -865,16 +867,16 @@ function onErr(e){ console.warn(e); setStatus('error'); }
 
 /* canlı dinleme */
 const subs={dev:null,person:{},plogs:{},group:{},glogs:{}};
-function mapLogs(q){ const L={}; for(const x of q.docs){ const d=x.data()||{},o={}; for(const k in d) o[k]=+d[k]||0; L[x.id]=o; } return L; }
+function mapLogs(q){ const L={}; for(const x of q.docs){ const d=x.data()||{},o={}; for(const k in d) o[k]=Math.max(0,+d[k]||0); L[x.id]=o; } return L; }
 function statusFrom(q){ setStatus(q.metadata&&q.metadata.fromCache?'offline':(q.metadata&&q.metadata.hasPendingWrites?'saving':'synced')); }
-function overlayPend(){ for(const pk in store.pend){ const pe=store.pend[pk]; const M=pe.g?(state.glogs[pe.g]||(state.glogs[pe.g]={})):(state.logs[pe.u]||(state.logs[pe.u]={})); M[pe.k]=Object.assign({},M[pe.k]||{},pe.delta); } }
+function overlayPend(){ for(const pk in store.pend){ const pe=store.pend[pk]; const M=pe.g?(state.glogs[pe.g]||(state.glogs[pe.g]={})):(state.logs[pe.u]||(state.logs[pe.u]={})); const row=Object.assign({},M[pe.k]||{}); for(const f in pe.inc) row[f]=Math.max(0,(+row[f]||0)+pe.inc[f]); M[pe.k]=row; } }
 function syncSubs(){
   const wantP=new Set(),wantG=new Set();
   if(ME) wantP.add(ME);
   const mine=(state.people[ME]&&state.people[ME].groups)||[];
   for(const g of mine){ wantG.add(g); const G=state.groups[g]; if(G&&Array.isArray(G.members)) G.members.forEach(p=>wantP.add(p)); }
   for(const p of wantP) if(!subs.person[p]){
-    subs.person[p]=db.collection('people').doc(p).onSnapshot(s=>{ if(s.exists) state.people[p]=s.data()||{}; else if(!s.metadata.fromCache) delete state.people[p]; bump(); syncSubs(); afterMembers(); renderSoon(); if(p===ME&&state.joined){ firstReminders(); addNewTasksOnce(); } },e=>console.warn('kişi',p,e));
+    subs.person[p]=db.collection('people').doc(p).onSnapshot(s=>{ if(s.exists) state.people[p]=s.data()||{}; else if(!s.metadata.fromCache) delete state.people[p]; bump(); syncSubs(); afterMembers(); renderSoon(); if(p===ME&&state.joined){ firstReminders(); addNewTasksOnce(); if(pendTok){ const t=pendTok; pendTok=null; handleToken(t); } } },e=>console.warn('kişi',p,e));
     subs.plogs[p]=db.collection('people').doc(p).collection('logs').onSnapshot({includeMetadataChanges:true},q=>{ state.logs[p]=mapLogs(q); overlayPend(); statusFrom(q); renderSoon(); },e=>console.warn('kayıt',p,e));
   }
   for(const g of wantG) if(!subs.group[g]){
@@ -905,49 +907,77 @@ function leaveLocal(msg){
 }
 
 /* yazma */
+/* Değerler fark (artış/azalış) olarak yazılır: aynı anda ya da çevrimdışı yapılan dokunuşlar birbirini ezmez. */
 function setVal(t,u,k,f,n){
-  if(!canEditTask(t,u)) return; k=cumaK(t,k);
+  if(!canEditTask(t,u)) return false; k=cumaK(t,k);
   n=Math.max(0,Math.min(capOf(t,f),Math.floor(n)));
-  const shared=t.scope==='aile'; if(shared&&!GID) return;
+  const shared=t.scope==='aile'; if(shared&&!GID) return false;
   const M=shared?(state.glogs[GID]||(state.glogs[GID]={})):(state.logs[u]||(state.logs[u]={}));
-  (M[k]||(M[k]={}))[f]=n;
-  const pk=(shared?'g:'+GID:'p:'+u)+'|'+k,pe=store.pend[pk]||(store.pend[pk]={g:shared?GID:null,u:shared?null:u,k,delta:{}});
-  pe.delta[f]=n; scheduleFlush();
+  const row=M[k]||(M[k]={}),cur=Math.max(0,+row[f]||0),d=n-cur; if(!d) return true;
+  row[f]=n;
+  const pk=(shared?'g:'+GID:'p:'+u)+'|'+k,pe=store.pend[pk]||(store.pend[pk]={g:shared?GID:null,u:shared?null:u,k,inc:{}});
+  pe.inc[f]=(pe.inc[f]||0)+d; if(!pe.inc[f]) delete pe.inc[f];
+  if(!Object.keys(pe.inc).length) delete store.pend[pk];
+  scheduleFlush(); return true;
 }
 function scheduleFlush(){ clearTimeout(store.ft); setStatus('saving'); store.ft=setTimeout(flush,600); }
 const anyPending=()=>Object.keys(store.pend).length>0;
 function flush(){
+  clearTimeout(store.ft);
   const items=Object.values(store.pend); if(!items.length||!db) return;
-  const b=db.batch();
-  for(const it of items){ const ref=it.g?db.collection('groups').doc(it.g).collection('logs').doc(it.k):db.collection('people').doc(it.u).collection('logs').doc(it.k); b.set(ref,it.delta,{merge:true}); }
+  const b=db.batch(),inc=FV().increment;
+  for(const it of items){ const ref=it.g?db.collection('groups').doc(it.g).collection('logs').doc(it.k):db.collection('people').doc(it.u).collection('logs').doc(it.k); const o={}; for(const f in it.inc) o[f]=inc(it.inc[f]); b.set(ref,o,{merge:true}); }
   store.pend={};
-  b.commit().then(()=>setStatus('synced')).catch(e=>{ console.warn(e); setStatus('error'); toast('Kayıt gönderilemedi.'); });
+  b.commit().then(()=>setStatus('synced')).catch(e=>{
+    console.warn(e); setStatus('error'); toast('Kayıt gönderilemedi.');
+    // gönderilemeyen farkları geri koy; bir sonraki dokunuşta tekrar denenir
+    for(const it of items){ const pk=(it.g?'g:'+it.g:'p:'+it.u)+'|'+it.k,pe=store.pend[pk]||(store.pend[pk]={g:it.g,u:it.u,k:it.k,inc:{}}); for(const f in it.inc) pe.inc[f]=(pe.inc[f]||0)+it.inc[f]; }
+  });
 }
 const STATUS={init:'Bağlanıyor…',synced:'Kayıtlar güncel; gruptaki tüm telefonlarda aynı.',saving:'Kaydediliyor…',offline:'Çevrimdışı: değişiklikler internet gelince gönderilecek.',error:'Son değişiklik kaydedilemedi.'};
 function setStatus(s){ $('status').textContent=STATUS[s]||''; }
 let toastT=null; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2800); }
 const myName=()=>String((state.people[ME]||{}).name||'');
+/* KVKK md.6 ve md.9: ibadet kayıtları özel nitelikli veri sayılır; işleme ve yurt dışında (Google Firebase) saklama için açık rıza */
+const CONSENT_V=1;
+const PRIVACY_URL=window.VIRD_PRIVACY_URL||(REPO?'https://'+REPO.split('/')[0].toLowerCase()+'.github.io/'+REPO.split('/')[1]+'/gizlilik/':'https://muhammedbeken.github.io/vird/gizlilik/');
+const consentRec=()=>({v:CONSENT_V,at:Date.now()});
+const hasConsent=()=>{ const c=(state.people[ME]||{}).consent; return !!(c&&+c.v>=CONSENT_V); };
+const CONSENT_TXT='<a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">Gizlilik politikasını</a> okudum. Adımın ve ibadet kayıtlarımın grubumla paylaşılmak üzere işlenmesine ve Google Firebase sunucularında (yurt dışında) saklanmasına açık rıza veriyorum. Rızamı istediğim zaman Ayarlar’daki “Verilerimi sil” ile geri alabilirim.';
+const consentBox=()=>'<label class="consent" style="display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:.9rem;line-height:1.45;text-align:left"><input type="checkbox" id="cOk" style="width:22px;height:22px;flex:none;margin-top:1px"><span>'+CONSENT_TXT+'</span></label>';
+const consentOk=()=>{ const c=$('cOk'); if(c&&c.checked) return true; toast('Devam etmek için onay kutusunu işaretle.'); if(c) c.focus(); return false; };
 
 /* kişi ve grup işlemleri */
+// Firestore çevrimdışıyken yazmayı yerelde uygular ama commit sunucu onayına kadar dönmez.
+// Ekranı kilitlememek için en fazla 5 sn beklenir; sonra yerel durumla devam edilir, yazma internet gelince gider.
+function commitQ(b){
+  let done=false,waited=false; const p=b.commit().then(r=>{ done=true; return r; });
+  p.catch(e=>{ if(done) return; done=true; console.warn(e); if(waited) toast('Bir değişiklik sunucuya kaydedilemedi.'); });
+  return Promise.race([p,sleep(5000).then(()=>{ waited=true; if(!done) toast('İnternet yok gibi; değişiklik bağlantı gelince gönderilecek.'); })]);
+}
 async function createPerson(name,groups){
   const p=db.collection('people').doc(),b=db.batch(),now=Date.now();
-  b.set(p,{name,since:now,owner:UID,managed:false,groups:groups||[],tasks:clone(DEF_PERSONAL)});
+  b.set(p,{name,since:now,owner:UID,managed:false,groups:groups||[],tasks:clone(DEF_PERSONAL),consent:consentRec()});
   b.set(db.collection('devices').doc(UID),{pid:p.id,joined:(groups&&groups[0])||''});
   return {p,b};
 }
 async function startPerson(name){
-  const {p,b}=await createPerson(name,[]); await b.commit();
+  const {p,b}=await createPerson(name,[]); await commitQ(b);
   ME=p.id; lsSet('vird:me',ME); gate={mode:'ready'}; state.view=ME; subscribeRoot();
 }
 async function createGroup(name,type){
   const g=db.collection('groups').doc(),b=db.batch(),now=Date.now();
   b.set(g,{name,type,owner:ME,created:now,members:[ME],names:{[ME]:myName()},tasks:type==='aile'?clone(DEF_GROUP_AILE):[]});
   b.update(db.collection('people').doc(ME),{groups:FV().arrayUnion(g.id)});
-  state.gidHold=g.id; await b.commit(); GID=g.id; lsSet('vird:gid',GID); bump(); syncSubs(); afterMembers(); render();
+  state.gidHold=g.id; await commitQ(b); GID=g.id; lsSet('vird:gid',GID); bump(); syncSubs(); afterMembers(); render();
 }
 async function inviteInfo(t){ const s=await db.collection('invites').doc(t).get(); if(!s.exists) throw new Error('yok'); const d=s.data()||{}; if((+d.exp||0)<Date.now()) throw new Error('süre'); return d; }
 async function handleToken(t){
-  if(!db||!UID){ gate.pendingInvite=t; return; }
+  if(!t) return;
+  if(!db||!UID){ pendTok=t; return; }
+  // kayıtlı kullanıcının kişi belgesi henüz gelmediyse bekle (yoksa yeni telefon sanılır)
+  if(ME&&!state.people[ME]){ pendTok=t; return; }
+  if(t===lastTok&&Date.now()-lastTokAt<8000) return; lastTok=t; lastTokAt=Date.now();
   let inv; try{ inv=await inviteInfo(t); }catch(e){ toast('Davet linki geçersiz ya da süresi dolmuş.'); if(!ME){ gate={mode:'welcome',err:'Davet linki geçersiz ya da süresi dolmuş. Yeni bir davet iste.'}; render(); } return; }
   if(ME&&state.people[ME]){
     if(((state.people[ME].groups)||[]).includes(inv.gid)){ GID=inv.gid; lsSet('vird:gid',GID); bump(); afterMembers(); render(); toast('Zaten “'+(inv.gname||'bu')+'” grubundasın.'); return; }
@@ -967,7 +997,7 @@ async function acceptOffer(){
   b.set(g.collection('joins').doc(UID),{invite:o.t,at:Date.now()});
   b.update(g,{members:FV().arrayUnion(ME),['names.'+ME]:myName()});
   b.update(db.collection('people').doc(ME),{groups:FV().arrayUnion(o.inv.gid)});
-  state.gidHold=o.inv.gid; try{ await b.commit(); GID=o.inv.gid; lsSet('vird:gid',GID); bump(); syncSubs(); toast('“'+(o.inv.gname||'Grup')+'” grubuna katıldın.'); }
+  state.gidHold=o.inv.gid; try{ await commitQ(b); GID=o.inv.gid; lsSet('vird:gid',GID); bump(); syncSubs(); toast('“'+(o.inv.gname||'Grup')+'” grubuna katıldın.'); }
   catch(e){ console.warn(e); toast('Katılınamadı. İnternetini kontrol et.'); }
   render();
 }
@@ -975,25 +1005,44 @@ async function pickNew(name){
   const pg=gate,g=db.collection('groups').doc(pg.inv.gid);
   const {p,b}=await createPerson(name,[pg.inv.gid]);
   b.update(g,{members:FV().arrayUnion(p.id),['names.'+p.id]:name});
-  await b.commit(); ME=p.id; GID=pg.inv.gid; lsSet('vird:me',ME); lsSet('vird:gid',GID); gate={mode:'ready'}; state.view=ME; subscribeRoot();
+  await commitQ(b); ME=p.id; GID=pg.inv.gid; lsSet('vird:me',ME); lsSet('vird:gid',GID); gate={mode:'ready'}; state.view=ME; subscribeRoot();
 }
 async function pickExisting(pid){
-  const pg=gate,b=db.batch();
-  b.set(db.collection('devices').doc(UID),{pid,joined:pg.inv.gid});
-  b.update(db.collection('people').doc(pid),{owner:UID});
-  await b.commit(); ME=pid; GID=pg.inv.gid; lsSet('vird:me',ME); lsSet('vird:gid',GID); gate={mode:'ready'}; state.view=ME; subscribeRoot();
+  // sadece bu kişi için üretilmiş davetle (inv.target) olur; davet kullanılınca silinir
+  const pg=gate,b=db.batch(); if(!pg.inv||pg.inv.target!==pid) throw new Error('davet bu kişi için değil');
+  b.set(db.collection('devices').doc(UID),{pid,joined:pg.inv.gid,invite:pg.t});
+  b.update(db.collection('people').doc(pid),{owner:UID,managed:false,consent:consentRec()});
+  b.delete(db.collection('invites').doc(pg.t));
+  await commitQ(b); ME=pid; GID=pg.inv.gid; lsSet('vird:me',ME); lsSet('vird:gid',GID); gate={mode:'ready'}; state.view=ME; subscribeRoot();
+  const nm=String(pg.inv.fname||(pg.names||{})[pid]||'').slice(0,30);
+  if(nm) db.collection('groups').doc(pg.inv.gid).update({['names.'+pid]:nm}).catch(e=>console.warn(e));
+}
+// Sahip ayrılırken sahiplik kalan bir üyeye (önce telefonlu) geçer; grup sahipsiz kalmaz.
+function leaveUpd(gid){
+  const G=state.groups[gid]||{},o={members:FV().arrayRemove(ME),['names.'+ME]:FV().delete()};
+  if(G.owner===ME){ const rest=(G.members||[]).filter(x=>x!==ME); const nx=rest.find(x=>state.people[x]&&!state.people[x].managed)||rest[0]; if(nx) o.owner=nx; }
+  return o;
+}
+const soloIn=gid=>{ const G=state.groups[gid]; return !!G&&!(G.members||[]).some(x=>x!==ME); };
+// Son üye çıkarken grup ve ortak kayıtları silinir (kimsesiz grup kalmaz).
+async function dropGroupLogs(gid){
+  const qs=await db.collection('groups').doc(gid).collection('logs').get(); let b=db.batch(),n=0;
+  for(const d of qs.docs){ b.delete(d.ref); if(++n%400===0){ await b.commit(); b=db.batch(); } }
+  if(n%400) await b.commit();
 }
 async function leaveGroup(gid){
+  const solo=soloIn(gid)&&(state.groups[gid]||{}).owner===ME; if(solo) await dropGroupLogs(gid);
   const b=db.batch(),g=db.collection('groups').doc(gid);
-  b.update(g,{members:FV().arrayRemove(ME),['names.'+ME]:FV().delete()});
+  if(solo) b.delete(g); else b.update(g,leaveUpd(gid));
   b.update(db.collection('people').doc(ME),{groups:FV().arrayRemove(gid)});
-  await b.commit(); if(GID===gid){ GID=''; lsSet('vird:gid',null); } bump(); syncSubs(); afterMembers(); render();
+  b.delete(g.collection('joins').doc(UID));
+  await commitQ(b); if(GID===gid){ GID=''; lsSet('vird:gid',null); } bump(); syncSubs(); afterMembers(); render();
 }
 async function addManaged(name){
   if(!GID) return; const p=db.collection('people').doc(),b=db.batch();
   b.set(p,{name,since:Date.now(),owner:'',managed:true,groups:[GID],tasks:clone(DEF_PERSONAL)});
   b.update(db.collection('groups').doc(GID),{members:FV().arrayUnion(p.id)});
-  await b.commit();
+  await commitQ(b);
 }
 async function removeManaged(pid){
   // önce kişinin günlük kayıtlarını sil (alt koleksiyon kişiyle birlikte silinmez)
@@ -1002,14 +1051,28 @@ async function removeManaged(pid){
   if(n%400) await lb.commit();
   const b=db.batch(),P=state.people[pid]||{};
   for(const g of (P.groups||[])) b.update(db.collection('groups').doc(g),{members:FV().arrayRemove(pid)});
-  b.delete(db.collection('people').doc(pid)); await b.commit();
+  b.delete(db.collection('people').doc(pid)); await commitQ(b);
 }
-async function sendInvite(){
+async function removeMember(pid){
+  // sadece grup sahibi: üyelik, ad, kişinin grup listesi ve katılım kaydı birlikte silinir
+  const G=state.groups[GID],P=state.people[pid]||{}; if(!G||G.owner!==ME||pid===ME) return;
+  const g=db.collection('groups').doc(GID),b=db.batch();
+  b.update(g,{members:FV().arrayRemove(pid),['names.'+pid]:FV().delete()});
+  b.update(db.collection('people').doc(pid),{groups:FV().arrayRemove(GID)});
+  if(P.owner) b.delete(g.collection('joins').doc(P.owner));
+  await commitQ(b);
+}
+async function sendInvite(forPid){
   const G=state.groups[GID]; if(!G){ toast('Önce bir grup oluştur.'); return; }
   try{
-    const ref=db.collection('invites').doc();
-    await Promise.race([ref.set({gid:GID,gname:G.name||'',gtype:G.type||'ozel',by:myName(),created:Date.now(),exp:Date.now()+30*864e5}),sleep(4000)]);
-    const link=(DAVET_URL||'vird://davet')+'?t='+ref.id,text=(myName()?myName()+' seni ':'')+'Vird’de “'+(G.name||'grup')+'” grubuna davet ediyor: '+link;
+    const ref=db.collection('invites').doc(),now=Date.now(),inv={gid:GID,gname:G.name||'',gtype:G.type||'ozel',by:myName(),created:now,exp:now+(forPid?864e5-6e4:7*864e5-6e4)};
+    let fname='';
+    if(forPid){ fname=String((state.people[forPid]||{}).name||'').slice(0,30); inv.target=forPid; inv.fname=fname; }
+    await Promise.race([ref.set(inv),sleep(4000)]);
+    const link=(DAVET_URL||'vird://davet')+'?t='+ref.id;
+    const text=forPid
+      ?(forPid===ME?'Vird’i yeni telefonuna taşımak için bu linki yeni telefonda aç (24 saat geçerli): ':(fname||'Bu kişi')+' için Vird bağlantı linki. Kendi telefonunda açınca kayıtlarıyla birlikte “'+(G.name||'grup')+'” grubuna bağlanır (24 saat geçerli): ')+link
+      :(myName()?myName()+' seni ':'')+'Vird’de “'+(G.name||'grup')+'” grubuna davet ediyor (7 gün geçerli): '+link;
     const S=Plug('Share');
     if(S) await S.share({title:'Vird daveti',text,dialogTitle:'Davet gönder'});
     else if(navigator.share) await navigator.share({title:'Vird daveti',text});
@@ -1018,10 +1081,11 @@ async function sendInvite(){
 }
 async function deleteMyData(){
   if(!ME) return;
+  if(navigator.onLine===false){ toast('Verileri silmek için internet gerekiyor.'); return; }
   try{
     const qs=await db.collection('people').doc(ME).collection('logs').get(); let b=db.batch(),n=0;
     for(const d of qs.docs){ b.delete(d.ref); if(++n%400===0){ await b.commit(); b=db.batch(); } }
-    for(const g of ((state.people[ME]||{}).groups||[])) b.update(db.collection('groups').doc(g),{members:FV().arrayRemove(ME),['names.'+ME]:FV().delete()});
+    for(const g of ((state.people[ME]||{}).groups||[])){ const solo=soloIn(g)&&(state.groups[g]||{}).owner===ME; if(solo){ await dropGroupLogs(g); b.delete(db.collection('groups').doc(g)); } else b.update(db.collection('groups').doc(g),leaveUpd(g)); b.delete(db.collection('groups').doc(g).collection('joins').doc(UID)); }
     await b.commit();
     await db.collection('people').doc(ME).delete();
     await db.collection('devices').doc(UID).delete();
@@ -1077,6 +1141,9 @@ async function scheduleReminders(ask){
   try{
     let p=await LN.checkPermissions(); if(p.display!=='granted'&&ask) p=await LN.requestPermissions();
     state.notif=p.display; if(p.display!=='granted') return;
+    // Android 12+: "Alarmlar ve hatırlatıcılar" izni yoksa ayar ekranı açtırmadan tam olmayan alarma düş.
+    let exact=true; try{ if(LN.checkExactNotificationSetting){ const x=await LN.checkExactNotificationSetting(); exact=!x||x.exact_alarm!=='denied'; } }catch(e){}
+    state.exact=exact?'granted':'denied';
     const pend=await LN.getPending(); if(pend.notifications.length) await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
     const list=[],now=Date.now(),ic={smallIcon:'ic_stat_vird',iconColor:'#173E73'};
     // her gün tekrarlayanlar
@@ -1110,7 +1177,7 @@ async function scheduleReminders(ask){
         });
       }
     }
-    if(list.length) await LN.schedule({notifications:list});
+    if(list.length){ for(const n of list) n.isExactNotification=exact; await LN.schedule({notifications:list}); }
   }catch(e){ console.warn(e); }
 }
 let remDone=false;
@@ -1282,7 +1349,7 @@ function onBack(){
 async function init(){
   store.mode='db'; state.canWrite=true; state.canAdmin=true; state.isOwner=true; state.me=ME||null;
   const A=Plug('App');
-  if(A){ try{ A.addListener('backButton',onBack); }catch(e){} try{ A.addListener('appUrlOpen',ev=>{ const t=tokenOf(ev&&ev.url); if(t) handleToken(t); }); }catch(e){} try{ const l=await A.getLaunchUrl(); if(l&&l.url) gate.pendingInvite=tokenOf(l.url); }catch(e){} }
+  if(A){ try{ A.addListener('backButton',onBack); }catch(e){} try{ A.addListener('appUrlOpen',ev=>{ const t=tokenOf(ev&&ev.url); if(t) handleToken(t); }); }catch(e){} try{ const l=await A.getLaunchUrl(); const t=l&&l.url&&tokenOf(l.url); if(t&&!pendTok) pendTok=t; }catch(e){} }
   render();
   if(!window.firebase||!CFG.apiKey){ gate={mode:'config'}; render(); return; }
   try{
@@ -1290,12 +1357,12 @@ async function init(){
     const auth=firebase.auth(); let u=await new Promise(res=>{ const off=auth.onAuthStateChanged(x=>{ off(); res(x); }); });
     if(!u) u=(await auth.signInAnonymously()).user; UID=u.uid;
   }catch(e){ console.warn(e); gate={mode:'error',msg:'Bağlantı kurulamadı. İnternetini kontrol edip uygulamayı yeniden aç.'}; render(); return; }
-  const inv=gate.pendingInvite;
   await migrateOld();
   if(ME){ gate={mode:'ready'}; subscribeRoot(); }
   else gate={mode:'welcome'};
   render(); checkUpdate();
-  if(inv) handleToken(inv);
+  // yeni kullanıcıda hemen; kayıtlı kullanıcıda kişi belgesi gelince (kişi dinleyicisi çağırır)
+  if(pendTok&&!ME){ const t=pendTok; pendTok=null; handleToken(t); }
 }
 
 /* ---------- görünümler ---------- */
@@ -1303,22 +1370,23 @@ function renderJoin(){
   const box=$('joinBox');
   if(state.joined){
     let h2=state.update?'<div class="card card-pad upd"><span>Yeni sürüm hazır (1.0.'+state.update+').</span><a href="'+esc(APK_URL)+'">İndir ve kur</a></div>':'';
+    if(!hasConsent()) h2='<section class="card card-pad join"><h2 class="h2">Onayın gerekiyor</h2><p class="muted">Vird, ibadet kayıtlarını grubunla paylaşabilmek için Google Firebase’te saklıyor. Bu kayıtlar kanunen özel nitelikli kişisel veri sayıldığı için açık onayını istiyoruz.</p>'+consentBox()+'<div class="join-row"><button class="btn plus" id="cOkBtn">Onaylıyorum</button></div><p class="small muted">Onay vermek istemezsen Ayarlar &gt; Bu telefon &gt; Verilerimi sil ile bütün kayıtlarını silebilirsin.</p></section>'+h2;
     if(state.offer) h2+='<section class="card card-pad join"><h2 class="h2">“'+esc(state.offer.inv.gname||'Grup')+'” grubuna davet edildin</h2><p class="muted">'+esc(state.offer.inv.by?state.offer.inv.by+' seni davet etti. ':'')+'Katılınca gruptakiler ilerlemeni görür, sen de onlarınkini. Diğer grupların olduğu gibi kalır.</p><div class="join-row"><button class="btn plus" id="ofYes">Katıl</button><button class="btn ghost" id="ofNo">Vazgeç</button></div></section>';
-    const sg='j'+h2.length+(state.offer?state.offer.t:''); if(box.dataset.sig!==sg){ box.dataset.sig=sg; box.innerHTML=h2; } return;
+    const sg='j'+h2.length+(state.offer?state.offer.t:'')+(hasConsent()?'c':''); if(box.dataset.sig!==sg){ box.dataset.sig=sg; box.innerHTML=h2; } return;
   }
   let sig,h;
   if(gate.mode==='config'){ sig='cfg'; h='<section class="card card-pad"><h2 class="h2">Kurulum eksik</h2><p class="muted">www/js/firebase-config.js dosyasına Firebase ayarlarını yapıştırman gerekiyor.</p></section>'; }
   else if(gate.mode==='error'){ sig='err'; h='<section class="card card-pad"><p class="err" style="margin:0">'+esc(gate.msg)+'</p></section>'; }
   else if(gate.mode==='pick'){
-    const nm=Object.entries(gate.names||{}); sig='pick'+nm.length;
-    h='<section class="card card-pad join"><h2 class="h2">“'+esc(gate.inv.gname||'Grup')+'” grubuna hoş geldin</h2><p class="muted">'+(nm.length?'Daha önce bu grupta kaydın varsa adını seç; yoksa adını yazıp katıl.':'Adını yazıp katıl.')+'</p>'+
-      (nm.length?'<div class="cats" style="margin:0 0 12px">'+nm.map(([id,n])=>'<button class="chip" data-claim="'+esc(id)+'">'+esc(n)+'</button>').join('')+'</div>':'')+
-      '<div class="join-row"><input type="text" id="joinName" placeholder="Adın" maxlength="30" aria-label="Adın"><button class="btn plus" id="newBtn">Katıl</button></div></section>';
+    const fp=gate.inv.target||'',fn=String(gate.inv.fname||(gate.names||{})[fp]||''); sig='pick'+fp;
+    h='<section class="card card-pad join"><h2 class="h2">“'+esc(gate.inv.gname||'Grup')+'” grubuna hoş geldin</h2>'+
+      consentBox()+(fp?'<p class="muted">Bu link '+esc(fn||'bir üye')+' için hazırlandı. Sen '+esc(fn||'o kişi')+' isen kayıtlarınla birlikte devam et.</p><div class="join-row" style="margin-bottom:12px"><button class="btn plus" data-claim="'+esc(fp)+'">Ben '+esc(fn||'buyum')+', devam et</button></div><p class="small muted">Başka biriysen adını yazıp yeni üye olarak katıl.</p>':'<p class="muted">Adını yazıp katıl. Telefon değiştirdiysen eski kayıtlarına dönmek için gruptan sana özel bağlantı linki iste.</p>')+
+      '<div class="join-row"><input type="text" id="joinName" placeholder="Adın" maxlength="30" aria-label="Adın"><button class="btn'+(fp?'':' plus')+'" id="newBtn">'+(fp?'Yeni üye olarak katıl':'Katıl')+'</button></div></section>';
   }
   else if(gate.mode==='welcome'){
     sig='welcome'+(gate.err||'');
     h='<section class="card card-pad join welcome"><svg class="wlogo" viewBox="0 0 100 100" aria-hidden="true"><polygon points="'+STAR+'"/></svg><p class="big">Vird\'e hoş geldin</p><p class="muted">Günlük, haftalık ve aylık ibadetlerini takip et. Sonra ailenle ya da arkadaşlarınla grup kurup birlikte takip edebilirsin.</p>'+(gate.err?'<p class="err">'+esc(gate.err)+'</p>':'')+
-      '<div class="join-row"><input type="text" id="joinName" placeholder="Adın" maxlength="30" aria-label="Adın"><button class="btn plus" id="startBtn">Başla</button></div>'+
+      consentBox()+'<div class="join-row"><input type="text" id="joinName" placeholder="Adın" maxlength="30" aria-label="Adın"><button class="btn plus" id="startBtn">Başla</button></div>'+
       '<div class="or">Davet linkin mi var?</div><p class="small muted" style="margin:0 0 8px">Linke dokunman yeterli; açılmazsa buraya yapıştır.</p><div class="join-row"><input type="text" id="invIn" placeholder="Davet linkini yapıştır" aria-label="Davet linki"><button class="btn" id="invBtn">Katıl</button></div></section>';
   }
   else { sig='load'+gate.mode; h='<p class="note muted">'+(gate.mode==='join'?'Davet kontrol ediliyor…':'Yükleniyor…')+'</p>'; }
@@ -2063,13 +2131,22 @@ $('kbSet').addEventListener('click',()=>{ closeKible(); openSettings('vakit'); }
 
 /* zamanlayıcı */
 function startTimer(t,u,k){ if(timer) stopTimer(); timer={owner:ownerKey(t,u),u,k,tid:t.id,f:t.id,start:Date.now(),base:+valsOf(t,u,k)[t.id]||0}; saveTimer(); render(); }
-function commitTimer(keep){
-  if(!timer) return; const t=tasksOf(timer.u).find(x=>x.id===timer.tid); const v=Math.min(t?tgt(t):timerVal(),Math.floor(timerVal())); const tm=timer;
-  timer=keep?Object.assign({},tm,{base:v,start:Date.now()}):null; saveTimer(); if(t) setVal(t,tm.u,tm.k,tm.f,v);
+// Görev listesi Firestore'dan gelmeden (açılışta varsayılan liste görünürken) sayaca dokunulmaz.
+const tasksReady=u=>!!(db&&state.joined&&state.people[u]&&(!GID||state.groups[GID]));
+function commitTimer(keep,force){
+  if(!timer) return false; const tm=timer;
+  if(!tasksReady(tm.u)){ if(force){ timer=null; saveTimer(); } return false; }
+  const t=tasksOf(tm.u).find(x=>x.id===tm.tid);
+  if(!t){ timer=null; saveTimer(); return false; }
+  const v=Math.min(tgt(t),Math.floor(timerVal()));
+  // önce kaydet, başarılıysa sayacı ilerlet; kaydedilemezse süre kaybolmasın
+  timer=null; const ok=setVal(t,tm.u,tm.k,tm.f,v);
+  if(!ok){ timer=tm; if(force){ timer=null; toast('Süre kaydedilemedi.'); } saveTimer(); return false; }
+  timer=keep?Object.assign({},tm,{base:v,start:Date.now()}):null; saveTimer(); return true;
 }
-function stopTimer(){ commitTimer(false); render(); }
+function stopTimer(){ commitTimer(false,true); render(); }
 setInterval(()=>{
-  if(!timer) return; const t=tasksOf(timer.u).find(x=>x.id===timer.tid); if(!t){ timer=null; saveTimer(); return; }
+  if(!timer||!tasksReady(timer.u)) return; const t=tasksOf(timer.u).find(x=>x.id===timer.tid); if(!t){ timer=null; saveTimer(); return; }
   if(timerVal()>=tgt(t)){ commitTimer(false); buzz([30,60,30]); toast(t.name+' tamamlandı.'); render(); if(cs) bloom(); return; }
   const li=$('view').querySelector('li.task[data-id="'+t.id+'"]');
   if(li&&(state.view===timer.u||timer.owner==='aile')&&docKey(period(),state.cursor)===timer.k){ li.querySelector('.t-val').textContent=valText(t,timer.u,timer.k); const f=frac(t,timer.u,timer.k,state.cursor),rf=li.querySelector('.rf'),rb=li.querySelector('.ring b'); if(rf) rf.setAttribute('stroke-dashoffset',(100.53*(1-f)).toFixed(2)); if(rb) rb.textContent=Math.round(f*100); }
@@ -2078,7 +2155,7 @@ setInterval(()=>{
 let lastToday=iso(new Date());
 function rollDay(){ const t=iso(new Date()); if(t===lastToday) return false; setTimeout(()=>{ scheduleReminders(false); ensureVakitler(); },500); const old=parseIso(lastToday); lastToday=t; if(PNAME[state.tab]&&+pStart(period(),state.cursor)===+pStart(period(),old)) state.cursor=sod(new Date()); render(); return true; }
 setInterval(rollDay,30000);
-document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(timer) commitTimer(true); } else { if(!rollDay()) render(); load(false); } });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(timer) commitTimer(true); flush(); } else { if(!rollDay()) render(); load(false); } });
 
 /* sayaç ekranı */
 let cs=null,csPrev=null,csSig='',csManual=false;
@@ -2153,10 +2230,12 @@ $('joinBox').addEventListener('click',async e=>{
   const name=()=>(($('joinName')||{}).value||'').trim().slice(0,30),btn=e.target.closest('button');
   if(e.target.closest('#ofYes')){ acceptOffer(); return; }
   if(e.target.closest('#ofNo')){ state.offer=null; render(); return; }
+  if(e.target.closest('#cOkBtn')){ if(!consentOk()) return; btn.disabled=true; db.collection('people').doc(ME).update({consent:consentRec()}).catch(e=>console.warn(e)); const P=state.people[ME]; if(P) P.consent=consentRec(); render(); return; }
+  if((e.target.closest('#startBtn')||e.target.closest('#newBtn')||e.target.closest('[data-claim]'))&&!consentOk()) return;
   if(e.target.closest('#startBtn')){ const n=name(); if(!n){ toast('Adını yaz.'); $('joinName').focus(); return; } btn.disabled=true; try{ await startPerson(n); toast('Hoş geldin, '+n+'.'); }catch(err){ console.warn(err); btn.disabled=false; toast('Başlatılamadı. İnternetini kontrol et.'); } return; }
   if(e.target.closest('#invBtn')){ const t=tokenOf(($('invIn').value||'').trim()); if(!t){ toast('Geçerli bir davet linki yapıştır.'); return; } handleToken(t); return; }
   const cl=e.target.closest('[data-claim]');
-  if(cl){ try{ await pickExisting(cl.dataset.claim); toast('Hoş geldin, '+cl.textContent+'.'); }catch(err){ console.warn(err); toast('Seçilemedi. İnternetini kontrol et.'); } return; }
+  if(cl){ cl.disabled=true; try{ await pickExisting(cl.dataset.claim); toast('Hoş geldin'+(gate.inv&&gate.inv.fname?', '+gate.inv.fname:'')+'.'); }catch(err){ console.warn(err); cl.disabled=false; toast('Bağlanamadı. Linkin süresi dolmuş olabilir; yenisini iste.'); } return; }
   if(e.target.closest('#newBtn')){ const n=name(); if(!n){ toast('Adını yaz.'); $('joinName').focus(); return; } btn.disabled=true; try{ await pickNew(n); toast('Hoş geldin, '+n+'.'); }catch(err){ console.warn(err); btn.disabled=false; toast('Katılınamadı. İnternetini kontrol et.'); } }
 });
 $('joinBox').addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const b=e.target.id==='invIn'?$('invBtn'):($('startBtn')||$('newBtn')); if(b){ e.preventDefault(); b.click(); } });
@@ -2195,7 +2274,7 @@ $('view').addEventListener('click',e=>{
     if(gb.dataset.gid2){ GID=gb.dataset.gid2; lsSet('vird:gid',GID); bump(); afterMembers(); render(); return; }
     const a=gb.dataset.g;
     if(a==='invite') sendInvite();
-    else if(a==='add'){ const n=(($('addName')||{}).value||'').trim().slice(0,30); if(!n){ toast('Bir ad yaz.'); return; } addManaged(n).catch(()=>toast('Eklenemedi.')); toast(n+' eklendi.'); }
+    else if(a==='add'){ const n=(($('addName')||{}).value||'').trim().slice(0,30); if(!n){ toast('Bir ad yaz.'); return; } addManaged(n).then(()=>toast(n+' eklendi.')).catch(()=>toast('Eklenemedi.')); }
     else if(a==='create'){ const n=(($('gName')||{}).value||'').trim().slice(0,40),ty=($('gType')||{}).value||'ozel'; if(!n){ toast('Grup adını yaz.'); $('gName').focus(); return; } gb.disabled=true; createGroup(n,ty).then(()=>toast('“'+n+'” oluşturuldu. Şimdi davet linki gönderebilirsin.')).catch(err=>{ console.warn(err); gb.disabled=false; toast('Grup oluşturulamadı.'); }); }
     else if(a==='paste'){ const t=tokenOf((($('invIn2')||{}).value||'').trim()); if(!t){ toast('Geçerli bir davet linki yapıştır.'); return; } handleToken(t); }
     return;
@@ -2260,6 +2339,7 @@ function renderSheet(focusSel){
   h+='<h3>Adın</h3><input type="text" class="full-w" id="myName" value="'+esc(draft.myname)+'" maxlength="30" aria-label="Adın">';
     } else if(sec==='bildirim'){
   h+=''+(state.notif&&state.notif!=='granted'?'<p class="err">'+(state.notif==='yok'?'Bildirimler sadece Android uygulamasında çalışır.':'Bildirim izni kapalı. Aşağıdan izin ver ya da telefon ayarlarından aç.')+'</p>'+(state.notif!=='yok'?'<p><button class="btn" data-act="perm">Bildirim izni ver</button></p>':''):'')+
+    (state.exact==='denied'&&state.notif==='granted'?'<p class="ed-note">Hatırlatmalar birkaç dakika gecikebilir. Tam saatinde gelmeleri için telefonun “Alarmlar ve hatırlatıcılar” ayarında Vird’e izin ver.</p><p><button class="btn" data-act="exact">Tam saatinde bildirim izni</button></p>':'')+
     '<div>'+draft.rem.map((r,i)=>'<div class="rem"><label><input type="checkbox" data-ri="'+i+'" data-f="en"'+(r.en?' checked':'')+'><span>'+esc(r.t)+'<small>'+esc(remDays(r))+'</small></span></label><input type="time" value="'+hm(r)+'" data-ri="'+i+'" data-f="time" aria-label="'+esc(r.t)+' saati"></div>').join('')+'</div><p class="ed-note">Bildirim saatleri sadece bu telefon için geçerlidir.</p>';
     } else if(sec==='vakit'){
       const v=draft.vk,ics=ilIlceleri(v.il);
@@ -2289,11 +2369,15 @@ function renderSheet(focusSel){
     } else if(sec==='grup'){
   if(G){
     h+='<h3>Grup: '+esc(G.name||'')+'</h3><input type="text" class="full-w" id="gNameEd" value="'+esc(draft.gname)+'" maxlength="40" aria-label="Grup adı">';
-    if(draft.managed.length) h+='<h3 style="font-size:1rem">Telefonsuz üyeler</h3><ul class="ed-list">'+draft.managed.map((m,i)=>'<li class="ed-t"><input type="text" class="ed-name" value="'+esc(m.name)+'" data-mi="'+i+'" maxlength="30" aria-label="Ad"><div class="ed-row"><button class="btn ghost danger push" data-act="kick" data-mi="'+i+'">Çıkar</button></div></li>').join('')+'</ul>';
+    const own=G.owner===ME,phones=state.members.filter(m=>!m.managed&&m.id!==ME);
+    if(draft.managed.length) h+='<h3 style="font-size:1rem">Telefonsuz üyeler</h3><ul class="ed-list">'+draft.managed.map((m,i)=>'<li class="ed-t"><input type="text" class="ed-name" value="'+esc(m.name)+'" data-mi="'+i+'" maxlength="30" aria-label="Ad"><div class="ed-row"><button class="btn ghost" data-act="link" data-pid="'+esc(m.id)+'">Telefonuna bağla</button><button class="btn ghost danger push" data-act="kick" data-mi="'+i+'">Çıkar</button></div></li>').join('')+'</ul><p class="ed-note">“Telefonuna bağla”, o kişinin kendi telefonunda açacağı 24 saatlik bir link üretir; kayıtları onunla birlikte gider.</p>';
+    if(phones.length) h+='<h3 style="font-size:1rem">Telefonlu üyeler</h3><ul class="ed-list">'+phones.map(m=>'<li class="ed-t"><span class="ed-name" style="padding:8px 0">'+esc(m.nick||'Üye')+(m.id===G.owner?' <small class="muted">(grup sahibi)</small>':'')+'</span>'+(own?'<div class="ed-row"><button class="btn ghost" data-act="link" data-pid="'+esc(m.id)+'">Telefon değişti</button><button class="btn ghost danger push" data-act="kickp" data-pid="'+esc(m.id)+'">Çıkar</button></div>':'')+'</li>').join('')+'</ul>'+(own?'<p class="ed-note">“Telefon değişti”, üye eski telefonuna ulaşamıyorsa yeni telefonunda kayıtlarına dönmesi için 24 saatlik link üretir. Linki sadece o kişiye gönder.</p>':'');
+    h+='<p class="ed-row"><button class="btn ghost" data-act="link" data-pid="'+esc(ME)+'">Yeni telefona taşı</button></p><p class="ed-note" style="margin-top:0">Telefon değiştireceksen bu linki yeni telefonunda aç; kayıtların ve grupların taşınır.</p>';
     h+='<p class="ed-row" style="margin-top:12px"><button class="btn" data-act="invite">Davet linki gönder</button><button class="btn ghost danger" data-act="leave">Gruptan ayrıl</button></p>';
   }
     } else if(sec==='telefon'){
-  h+='<button class="btn ghost danger" data-act="wipe">Verilerimi sil</button><p class="ed-note">Kayıtlarını, gruplardaki üyeliğini ve bu telefonun bağlantısını kalıcı olarak siler.</p>';
+  h+='<button class="btn ghost danger" data-act="wipe">Verilerimi sil</button><p class="ed-note">Kayıtlarını, gruplardaki üyeliğini ve bu telefonun bağlantısını kalıcı olarak siler. Verdiğin açık rıza da bununla geri alınmış olur.</p>';
+  h+='<p class="ed-note"><a href="'+esc(PRIVACY_URL)+'" target="_blank" rel="noopener">Gizlilik politikası</a></p>';
   h+='<p class="ed-note">Vird sürüm 1.0.'+(BUILD||0)+(state.update?', yeni sürüm: 1.0.'+state.update:'')+'</p>';
     }
   }
@@ -2324,7 +2408,10 @@ $('sheetBody').addEventListener('click',e=>{
   const thb=e.target.closest('[data-th]'); if(thb){ APP.theme=thb.dataset.th; appSave(); applyApp(); renderSheet(); return; }
   const b=e.target.closest('[data-act]'); if(!b||!draft) return; const a=b.dataset.act,arr=b.dataset.l==='g'?draft.gt:draft.pt;
   if(a==='invite') sendInvite();
+  else if(a==='link') sendInvite(b.dataset.pid);
+  else if(a==='kickp') armConfirm(b,'Gruptan çıkarılsın mı? Tekrar dokun',()=>{ const pid=b.dataset.pid; removeMember(pid).then(()=>{ toast('Üye çıkarıldı.'); if(draft) renderSheet(); }).catch(e=>{ console.warn(e); toast('Çıkarılamadı.'); }); });
   else if(a==='perm') scheduleReminders(true).then(()=>{ if(draft) renderSheet(); });
+  else if(a==='exact'){ const LN=Plug('LocalNotifications'); if(LN&&LN.changeExactNotificationSetting) LN.changeExactNotificationSetting().then(()=>scheduleReminders(false)).then(()=>{ if(draft) renderSheet(); }).catch(e=>console.warn(e)); }
   else if(a==='addt'){ arr.push({id:uid('t'),name:'',period:b.dataset.p,target:1,unit:'kez',scope:b.dataset.l==='g'?'aile':'kisi',cat:'diger'}); renderSheet('[data-l="'+b.dataset.l+'"][data-ti="'+(arr.length-1)+'"][data-f="name"]'); }
   else if(a==='delt'){ arr.splice(+b.dataset.ti,1); renderSheet(); }
   else if(a==='reset') armConfirm(b,'Emin misin? Tekrar dokun',()=>{ draft.pt=clone(DEF_PERSONAL); renderSheet(); updateFoot(); toast('Kaydet\'e bastığında listen varsayılana döner.'); });

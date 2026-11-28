@@ -1,3 +1,6 @@
 node_modules/
 /android/
 www/js/build.js
+keystore/
+*.jks
+*.keystore
