@@ -12,6 +12,11 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+# Yeni imza anahtarına geçiş kilidi. Herkes 1.0.29 ya da üstüne geçince '1' yapılır.
+# '0' iken GitHub Secrets'a yeni anahtar eklenmiş olsa bile APK eski anahtarla imzalanır.
+env:
+  YENI_ANAHTARA_GEC: '0'
+
 jobs:
   # GitHub sürümü (APK). İmza anahtarı GitHub > Settings > Secrets and variables > Actions:
   #   VIRD_APK_KEYSTORE (base64 .jks), VIRD_APK_PASSWORD, isteğe bağlı VIRD_APK_ALIAS (varsayılan "vird").
@@ -39,7 +44,7 @@ jobs:
       - name: Yeni imza anahtarı var mı
         id: imza
         env:
-          VAR: ${{ secrets.VIRD_APK_KEYSTORE != '' && secrets.VIRD_APK_PASSWORD != '' }}
+          VAR: ${{ env.YENI_ANAHTARA_GEC == '1' && secrets.VIRD_APK_KEYSTORE != '' && secrets.VIRD_APK_PASSWORD != '' }}
         run: |
           if [ "$VAR" = "true" ]; then echo "yeni=1" >> "$GITHUB_OUTPUT"; else echo "yeni=0" >> "$GITHUB_OUTPUT"; fi
 
@@ -54,12 +59,13 @@ jobs:
 
       - name: APK derle (imzalı)
         env:
+          YENI: ${{ steps.imza.outputs.yeni }}
           KS: ${{ secrets.VIRD_APK_KEYSTORE }}
           VIRD_KEYSTORE: ${{ runner.temp }}/vird.jks
           VIRD_KEYSTORE_PASS: ${{ secrets.VIRD_APK_PASSWORD }}
           VIRD_KEY_ALIAS: ${{ secrets.VIRD_APK_ALIAS || 'vird' }}
         run: |
-          if [ -n "$KS" ] && [ -n "$VIRD_KEYSTORE_PASS" ]; then
+          if [ "$YENI" = "1" ]; then
             echo "$KS" | base64 -d > "$VIRD_KEYSTORE"
           else
             # Geçiş dönemi: yeni anahtar eklenene kadar eski deneme anahtarıyla imzalanır.
