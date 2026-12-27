@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vird: aile ibadet takibi</title>
+<link rel="preload" href="fonts/amiri-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{
@@ -565,9 +566,31 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cobalt);flex:none
 .tabbar button{font-size:.7rem}
 .sec{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:22px 2px 10px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+/* açılış: salavat */
+.acilis{position:fixed;inset:0;z-index:100;background:#173E73;color:#F3F7FA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity .4s ease}
+.acilis.bitti{opacity:0;pointer-events:none}
+.acilis p{margin:0;max-width:21em;text-wrap:balance}
+.acilis .ac-ar{font-family:var(--ar);font-size:2.3rem;line-height:1.9;color:#E2B85C}
+.acilis .ac-ok{font-family:var(--serif);font-weight:600;font-size:1.12rem}
+.acilis .ac-tr{font-size:.95rem;color:#C3D3EC}
+.acilis p{animation:acilis .6s ease both}
+.acilis .ac-ok{animation-delay:.2s}.acilis .ac-tr{animation-delay:.35s}
+@keyframes acilis{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<div class="acilis" id="acilis">
+  <p class="ac-ar" lang="ar" dir="rtl">اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ<br>وَعَلَى آلِ مُحَمَّدٍ</p>
+  <p class="ac-ok">Allâhümme salli alâ Muhammedin ve alâ âli Muhammed.</p>
+  <p class="ac-tr">Allah’ım! Muhammed’e ve Muhammed’in âline salât eyle.</p>
+</div>
+<script>
+/* Açılışta salavat: 2,8 sn sonra ya da dokununca kapanır. Uygulama arkada yüklenmeye devam eder. */
+(function(){ const el=document.getElementById('acilis'); let done=false;
+  const kapat=()=>{ if(done) return; done=true; el.classList.add('bitti'); setTimeout(()=>el.remove(),450); };
+  el.addEventListener('click',kapat); setTimeout(kapat,2800); })();
+</script>
 <header class="appbar"><div class="appbar-in">
   <h1 class="brand">Vird</h1>
   <p class="dates"><span id="gdate"></span><span id="hdate"></span></p>
