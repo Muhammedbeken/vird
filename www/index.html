@@ -567,29 +567,41 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cobalt);flex:none
 .sec{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:22px 2px 10px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
-/* açılış: salavat */
-.acilis{position:fixed;inset:0;z-index:100;background:#173E73;color:#F3F7FA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;transition:opacity .4s ease}
+/* açılış: salavat. Açılış simgesindeki yıldız büyüyüp salavatın çerçevesi olur. */
+.acilis{--w:min(90vw,54vh,430px);position:fixed;inset:0;z-index:100;overflow:hidden;background:#173E73;color:#F3F7FA;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;transition:opacity .45s ease}
+.acilis::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 100 100'%3E%3Cpath d='M50 0L64.64 14.64L85.36 14.64L85.36 35.36L100 50L85.36 64.64L85.36 85.36L64.64 85.36L50 100L35.36 85.36L14.64 85.36L14.64 64.64L0 50L14.64 35.36L14.64 14.64L35.36 14.64Z' fill='none' stroke='%23E2B85C' stroke-width='1'/%3E%3C/svg%3E") center/96px 96px;opacity:.2;-webkit-mask-image:radial-gradient(circle at 50% 42%,transparent 25%,#000 85%);mask-image:radial-gradient(circle at 50% 42%,transparent 25%,#000 85%);animation:acGir 1.4s .5s ease both}
 .acilis.bitti{opacity:0;pointer-events:none}
-.acilis p{margin:0;max-width:21em;text-wrap:balance}
-.acilis .ac-ar{font-family:var(--ar);font-size:2.3rem;line-height:1.9;color:#E2B85C}
-.acilis .ac-ok{font-family:var(--serif);font-weight:600;font-size:1.12rem}
-.acilis .ac-tr{font-size:.95rem;color:#C3D3EC}
-.acilis p{animation:acilis .6s ease both}
-.acilis .ac-ok{animation-delay:.2s}.acilis .ac-tr{animation-delay:.35s}
-@keyframes acilis{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ac-yildiz{position:relative;flex:none;width:var(--w);height:var(--w);display:grid;place-items:center}
+.ac-yildiz svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ac-yildiz path{vector-effect:non-scaling-stroke;transform-origin:50px 50px}
+.ac-dis{fill:#112F59;stroke:#E2B85C;stroke-width:2.5;animation:acDis 1.1s cubic-bezier(.3,.7,.2,1) both}
+.ac-ince{fill:none;stroke:#E2B85C;stroke-width:1;opacity:.5;animation:acInce .7s .8s ease both}
+.ac-ic{fill:#E2B85C;opacity:0;animation:acIc .5s ease both}
+.acilis p{position:relative;margin:0;text-wrap:balance}
+.acilis .ac-ar{font-family:var(--ar);font-size:calc(var(--w)*.096);line-height:1.75;color:#F3D38E;animation:acYazi .8s .65s ease both}
+.acilis .ac-ok{font-family:var(--serif);font-weight:600;font-size:1.12rem;max-width:19em;margin-top:26px;animation:acYazi .7s 1s ease both}
+.acilis .ac-tr{font-size:.95rem;color:#C3D3EC;max-width:21em;margin-top:10px;animation:acYazi .7s 1.2s ease both}
+@keyframes acGir{from{opacity:0}}
+@keyframes acDis{from{transform:scale(.36) rotate(-45deg);stroke-width:14;fill:#173E73}}
+@keyframes acInce{from{opacity:0;transform:scale(.94)}}
+@keyframes acIc{from{opacity:1;transform:scale(1) rotate(0)}to{opacity:0;transform:scale(1.5) rotate(45deg)}}
+@keyframes acYazi{from{opacity:0;transform:translateY(8px)}}
 </style>
 </head>
 <body>
 <div class="acilis" id="acilis">
-  <p class="ac-ar" lang="ar" dir="rtl">اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ<br>وَعَلَى آلِ مُحَمَّدٍ</p>
+  <div class="ac-yildiz">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path class="ac-dis" d="M50 1L64.35 15.35L84.65 15.35L84.65 35.65L99 50L84.65 64.35L84.65 84.65L64.35 84.65L50 99L35.65 84.65L15.35 84.65L15.35 64.35L1 50L15.35 35.65L15.35 15.35L35.65 15.35Z"/><path class="ac-ince" d="M50 4.5L63.33 17.83L82.17 17.83L82.17 36.67L95.5 50L82.17 63.33L82.17 82.17L63.33 82.17L50 95.5L36.67 82.17L17.83 82.17L17.83 63.33L4.5 50L17.83 36.67L17.83 17.83L36.67 17.83Z"/><path class="ac-ic" d="M50 41L52.64 43.64L56.36 43.64L56.36 47.36L59 50L56.36 52.64L56.36 56.36L52.64 56.36L50 59L47.36 56.36L43.64 56.36L43.64 52.64L41 50L43.64 47.36L43.64 43.64L47.36 43.64Z"/></svg>
+    <p class="ac-ar" lang="ar" dir="rtl">اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ<br>وَعَلَى آلِ مُحَمَّدٍ</p>
+  </div>
   <p class="ac-ok">Allâhümme salli alâ Muhammedin ve alâ âli Muhammed.</p>
   <p class="ac-tr">Allah’ım! Muhammed’e ve Muhammed’in âline salât eyle.</p>
 </div>
 <script>
-/* Açılışta salavat: 2,8 sn sonra ya da dokununca kapanır. Uygulama arkada yüklenmeye devam eder. */
+/* Açılışta salavat: 3,6 sn sonra ya da dokununca kapanır. Uygulama arkada yüklenmeye devam eder. */
 (function(){ const el=document.getElementById('acilis'); let done=false;
-  const kapat=()=>{ if(done) return; done=true; el.classList.add('bitti'); setTimeout(()=>el.remove(),450); };
-  el.addEventListener('click',kapat); setTimeout(kapat,2800); })();
+  const kapat=()=>{ if(done) return; done=true; el.classList.add('bitti'); setTimeout(()=>el.remove(),500); };
+  el.addEventListener('click',kapat); setTimeout(kapat,3600); })();
 </script>
 <header class="appbar"><div class="appbar-in">
   <h1 class="brand">Vird</h1>
