@@ -782,6 +782,7 @@ const isDk=t=>t.unit==='dk';
 const tgt=t=>isDk(t)?t.target*60:t.target;
 const isList=t=>t.unit==='liste';
 const isNamaz=t=>t.unit==='namaz';
+const KURANSIZ=window.VIRD_KURANSIZ===true; // mushafsız ve mealsiz mağaza test sürümü
 const NAMAZ=[['sabah','Sabah','2 sünnet, 2 farz','imsak'],['ogle','Öğle','4 sünnet, 4 farz, 2 son sünnet','ogle'],['ikindi','İkindi','4 sünnet, 4 farz','ikindi'],['aksam','Akşam','3 farz, 2 sünnet','aksam'],['yatsi','Yatsı','4 sünnet, 4 farz, 2 son sünnet, 3 vitir','yatsi']];
 const isQuranTask=t=>t.unit==='sayfa'&&(t.id==='kuran'||t.id==='kuran_ortak'||/KUR['’ʼ`´]?[AÂ]N/.test(String(t.name||'').toLocaleUpperCase('tr-TR')));
 const isBinary=t=>!isEsma(t)&&!isDk(t)&&!isList(t)&&!isNamaz(t)&&t.target===1;
@@ -1492,15 +1493,18 @@ function ayetRefText(e){ const s=SURELER[e[0]-1]||'',all=MMAP&&MMAP.cnt&&e[1]===
 let ayPre=0;
 function ayetPrefetch(d){ if(ayPre||!AYC) return; ayPre=1; const pg=new Set(); for(const e of [ayetOfDay(d),ayetOfDay(addDays(d,1)),dgSec(AYET_SECME,d,1),dgSec(AYET_SECME,d,2)]){ for(const r of ayetRefs(e)) for(const sg of (AYC[r]||[])) pg.add(sg[0]); if(e[1]===1&&e[0]!==1&&e[0]!==9) pg.add(605); } for(const n of pg) mpImage(n).catch(()=>{}); }
 function dailyHTML(d,compact){
+  if(KURANSIZ) return hadisKart(d);
   const e=ayetNow(d),refs=ayetRefs(e);
   if(MEALIX) setTimeout(()=>ayetPrefetch(d),1500); else if(!document.getElementById('acilis')) quranData().catch(()=>{});
   const meal=MEALIX?qMeal(refs):null,bes=e[1]===1&&e[0]!==1&&e[0]!==9;
   const a=(e[3]?'<p class="d-ctx">'+esc(e[3])+'</p>':'')+(bes?ayWrapHTML(['bes'],''):'')+ayWrapHTML(refs,'')+(meal?'<p class="d-tr">'+esc(meal)+'</p>':'<p class="d-tr muted">Yükleniyor…</p>')+'<p class="d-ref">'+esc(ayetRefText(e))+'</p>';
-  const H=hadisNow(d),aT=dgOff('ayet')?'Bir âyet':'Günün âyeti',hT=dgOff('hadis')?'Bir hadis':'Günün hadisi';
+  const aT=dgOff('ayet')?'Bir âyet':'Günün âyeti';
   const src='<p class="d-src">'+(meal?'Meal: Diyanet İşleri Başkanlığı':'')+'</p>';
   const peek=x=>{ x=String(x||''); return x.length>70?x.slice(0,70).replace(/\s+\S*$/,'')+'…':x; };
-  return '<section class="card card-pad daily"><div class="vh"><h2 class="h2">'+aT+'</h2>'+(meal?'<button class="btn shr" data-share="ayet" aria-label="Âyeti paylaş">'+SHICON+' Paylaş</button>':'')+'</div>'+a+src+dgBtn('ayet','âyet')+'</section>'+
-    '<section class="card card-pad daily"><div class="vh"><h2 class="h2">'+hT+'</h2><button class="btn shr" data-share="hadis" aria-label="Hadisi paylaş">'+SHICON+' Paylaş</button></div><p class="d-tr">'+esc(H[0])+'</p><p class="d-ref">'+esc(H[1])+'</p>'+dgBtn('hadis','hadis')+'</section>';
+  return '<section class="card card-pad daily"><div class="vh"><h2 class="h2">'+aT+'</h2>'+(meal?'<button class="btn shr" data-share="ayet" aria-label="Âyeti paylaş">'+SHICON+' Paylaş</button>':'')+'</div>'+a+src+dgBtn('ayet','âyet')+'</section>'+hadisKart(d);
+}
+function hadisKart(d){ const H=hadisNow(d),hT=dgOff('hadis')?'Bir hadis':'Günün hadisi';
+  return '<section class="card card-pad daily"><div class="vh"><h2 class="h2">'+hT+'</h2><button class="btn shr" data-share="hadis" aria-label="Hadisi paylaş">'+SHICON+' Paylaş</button></div><p class="d-tr">'+esc(H[0])+'</p><p class="d-ref">'+esc(H[1])+'</p>'+dgBtn('hadis','hadis')+'</section>';
 }
 
 function onBack(){
@@ -1613,7 +1617,7 @@ function rowHTML(t,u,k){
     else if(isList(t)){ if(!done) ctl='<button class="btn plus" data-act="read">Oku</button>'; }
     else if(isDk(t)){ if(!done) ctl='<button class="btn plus" data-act="timer">'+(run?'Durdur':'Başlat')+'</button>'; }
     else if(t.target>=20){ if(!done) ctl='<button class="btn plus" data-act="open">Say</button>'; }
-    else if(isQuranTask(t)) ctl=(v>0?'<button class="btn" data-act="dec" aria-label="'+n+': bir azalt">−</button>':'')+(!done?'<button class="btn" data-act="inc" aria-label="'+n+': bir sayfa ekle">+1</button>':'')+'<button class="btn plus" data-act="mushaf">Oku</button>';
+    else if(isQuranTask(t)) ctl=(v>0?'<button class="btn" data-act="dec" aria-label="'+n+': bir azalt">−</button>':'')+(!done?'<button class="btn" data-act="inc" aria-label="'+n+': bir sayfa ekle">+1</button>':'')+(KURANSIZ?'':'<button class="btn plus" data-act="mushaf">Oku</button>');
     else ctl=(v>0?'<button class="btn" data-act="dec" aria-label="'+n+': bir azalt">−</button>':'')+(!done?'<button class="btn plus" data-act="inc" aria-label="'+n+': bir ekle">+1</button>':'');
   }
   const bin=ed&&isBinary(t),op=ed&&!isBinary(t);
@@ -1794,8 +1798,8 @@ function viewDurum(){
   // Kur'an
   const qt=tasksOf(u).filter(t=>isQuranTask(t)); let pages=0; for(const t of qt){ const x=R.tasks[t.id]; if(x) pages+=x.amt; }
   if(qt.length||own){ const lp=own&&lsGet('vird:mp')?mushafLast():0;
-    h+='<section class="card card-pad" style="margin-top:14px"><div class="vh"><h2 class="h2 qh">'+QURANIC+'Kur\'an-ı Kerim</h2>'+(own?'<button class="btn" data-mushafgo>Oku</button>':'')+'</div><div class="stats">'+
-      '<div class="stat"><b>'+NF.format(pages)+'</b><span>sayfa, bu ay</span></div>'+(own?'<div class="stat"><b>'+(lp?(lp>1?pgNo(lp)+'.':'Fâtiha'):'–')+'</b><span>kaldığın sayfa</span></div><div class="stat"><b>%'+(lp?Math.round((lp-1)/MP_N*100):0)+'</b><span>hatim</span></div>':'')+'</div></section>'; }
+    h+='<section class="card card-pad" style="margin-top:14px"><div class="vh"><h2 class="h2 qh">'+QURANIC+'Kur\'an-ı Kerim</h2>'+(own&&!KURANSIZ?'<button class="btn" data-mushafgo>Oku</button>':'')+'</div><div class="stats">'+
+      '<div class="stat"><b>'+NF.format(pages)+'</b><span>sayfa, bu ay</span></div>'+(own&&!KURANSIZ?'<div class="stat"><b>'+(lp?(lp>1?pgNo(lp)+'.':'Fâtiha'):'–')+'</b><span>kaldığın sayfa</span></div><div class="stat"><b>%'+(lp?Math.round((lp-1)/MP_N*100):0)+'</b><span>hatim</span></div>':'')+'</div></section>'; }
   // İlim
   const il=((state.people[u]||{}).ilim)||{},all=ILIMLER.reduce((n,x)=>n+x.dersler.length,0),dn=ILIMLER.reduce((n,x)=>n+x.dersler.filter(d=>il[d.id]).length,0);
   h+='<section class="card card-pad" style="margin-top:14px"><div class="vh"><h2 class="h2">İlim</h2>'+(own?'<button class="btn" data-ilimgo>Derslere git</button>':'')+'</div><p class="small muted" style="margin:6px 0 10px">'+dn+' / '+all+' ders tamamlandı</p><div class="cats">'+ILIMLER.map(x=>{ const n=x.dersler.filter(d=>il[d.id]).length; return '<span class="chip" style="--rc:var(--c-'+x.cat+')">'+esc(x.ad)+' <span class="pc num">'+n+'/'+x.dersler.length+'</span></span>'; }).join('')+'</div></section>';
@@ -1972,6 +1976,7 @@ function dzBlock(b){
     return '<div class="dz-es'+(dn?' done':'')+'"><div class="dz-es-top"><span class="dz-es-n">'+(i+1)+'</span><div><b>'+esc(e[0])+'</b><span>'+esc(ESMA_ANLAM[i])+'</span></div><span class="dz-es-ar" lang="ar" dir="rtl">'+esc(e[1])+'</span></div>'+
       '<div class="dz-es-act"><span class="small muted">Ebced sayısı: '+NF.format(e[2])+'</span><button class="btn'+(dn?'':' plus')+'" data-zk="'+i+'"'+(dn?' disabled':'')+'>'+(dn?CHECK+' Tamam':'Zikret '+NF.format(c)+' / '+NF.format(e[2]))+'</button></div></div>'; }).join('');
   if(b.ar) return '<div class="dz-ar"><p class="zc-ar" lang="ar" dir="rtl">'+esc(b.ar)+'</p><p class="zc-ok">'+esc(b.ok)+'</p><p class="zc-tr">'+esc(b.tr)+'</p><p class="zc-src">Kaynak: '+esc(b.src)+'</p></div>';
+  if(b.q&&KURANSIZ) return '<div class="dz-ar">'+qYerHTML(b.q)+'</div>';
   if(b.q){ const m=MEALIX?qMeal(b.q):null; if(!MEALIX) quranData().catch(()=>{});
     const bes=b.q.some(r=>String(r).indexOf(':')<0&&+r!==1&&+r!==9);
     return '<div class="dz-ar">'+(bes?ayWrapHTML(['bes'],''):'')+ayWrapHTML(b.q,'')+(m?'<p class="zc-tr">'+esc(m)+'</p>':'<p class="zc-tr muted">Yükleniyor…</p>')+'<p class="zc-src">'+esc(b.src)+'. Meal: Diyanet İşleri Başkanlığı</p></div>'; }
@@ -2020,6 +2025,9 @@ function shareDaily(kind){
 /* Kur'an-ı Kerim okuma: Diyanet İşleri Başkanlığı mushafının sayfaları (resim) ve Diyanet meali.
    Sayfalar ilk açılışta indirilir ve telefonda saklanır; meal ve sayfa-âyet eşleşmesi uygulamanın içindedir. */
 const MP_N=605;
+/* Mağaza test sürümü (VIRD_KURANSIZ): Diyanet'in yazılı izni gelene kadar mushaf ve meal pakete girmez; âyetlerin yalnızca yeri yazılır. */
+function qYer(refs){ return refs.map(r=>{ const [s,a]=String(r).split(':'); return SURELER[+s-1]+' sûresi'+(a?', '+a+'. âyet':''); }).join('; '); }
+function qYerHTML(refs){ return '<p class="zc-tr"><b>'+esc(qYer(refs))+'</b></p><p class="zc-src">Ezberinden ya da kendi mushafından oku.</p>'; }
 const MUSHAF_BASE=window.VIRD_MUSHAF_URL||(REPO?'https://'+REPO.split('/')[0].toLowerCase()+'.github.io/'+REPO.split('/')[1]+'/mushaf/':'mushaf/');
 let MMAP=null,MEAL=null,MEALIX=null,mmBusy=null,AYC=null;
 /* Âyetleri Diyanet mushafından kesip göstermek: her âyetin sayfadaki yeri (satır ve sınırlar) önceden hesaplandı. */
@@ -2056,6 +2064,7 @@ function hydrateAyahs(root){
   });
 }
 async function quranData(){
+  if(KURANSIZ) throw new Error('Kur\'an bölümü bu sürümde kapalı');
   if(MMAP&&MEAL) return true;
   if(!mmBusy) mmBusy=(async()=>{
     const [a,b,c]=await Promise.all([fetch('data/mushaf.json').then(r=>r.json()),fetch('data/meal.json').then(r=>r.json()),fetch('data/ayah.json').then(r=>r.json()).catch(()=>null)]);
@@ -2173,11 +2182,13 @@ async function bkAc(yer){
 })();
 function mushafLast(){ return Math.max(1,Math.min(MP_N,+lsGet('vird:mp')||1)); }
 function mushafCardHTML(){
+  if(KURANSIZ) return '';
   const ts=tasksOf(ME).filter(t=>t.period==='d'&&isQuranTask(t)); if(!ts.length&&!lsGet('vird:mp')) return '';
   const p=mushafLast(),pct=Math.round((p-1)/MP_N*100);
   return '<section class="card card-pad mcard2"><div class="vh"><h2 class="h2 qh">'+QURANIC+'Kur\'an-ı Kerim</h2><button class="btn plus" data-mushafgo>'+(lsGet('vird:mp')?'Devam et':'Okumaya başla')+'</button></div><p class="small muted" style="margin:6px 0 8px">'+(lsGet('vird:mp')?'Kaldığın yer: '+pgLab(p)+'. Hatimde %'+pct:'Diyanet mushafı ve meali; okudukça sayfa görevine kendiliğinden eklenir.')+'</p><span class="mbar" style="--p:'+(pct/100).toFixed(3)+'"></span></section>';
 }
 async function openMushaf(tid,sure){
+  if(KURANSIZ) return;
   const mi=document.querySelector('#mushaf .mp-ic'); if(mi&&!mi.firstChild) mi.innerHTML=QURANIC;
   mpZoomApply();
   const all=tasksOf(ME); let t=tid?all.find(x=>x.id===tid):null;
@@ -2275,7 +2286,7 @@ $('mushaf').addEventListener('change',e=>{
 });
 // eski metin tabanlı mushaf verisini temizle
 try{ if(!lsGet('vird:qdbdel')){ indexedDB.deleteDatabase('vird-quran'); lsSet('vird:qdbdel','1'); } }catch(e){}
-(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{ if(!lsGet('vird:me')) return; quranData().catch(()=>{}); },{timeout:6000}); // açılış animasyonunu takıltmasın
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{ if(KURANSIZ||!lsGet('vird:me')) return; quranData().catch(()=>{}); },{timeout:6000}); // açılış animasyonunu takıltmasın
 
 /* okuma ekranı: sabah/akşam zikirleri ve dualar */
 const qMem={};
@@ -2295,10 +2306,11 @@ function closeReader(){ rd=null; $('reader').hidden=true; document.body.style.ov
 function zCard(t,x,i){
   const v=Math.min(x.rep,Math.floor(val(t,rd.u,rd.k,'z_'+x.id))),done=v>=x.rep;
   let body;
-  if(x.q){ const m=MEALIX?qMeal(x.q):null; if(!MEALIX) quranData().catch(()=>{});
+  if(x.q&&KURANSIZ) body=qYerHTML(x.q);
+  else if(x.q){ const m=MEALIX?qMeal(x.q):null; if(!MEALIX) quranData().catch(()=>{});
     const bes=x.q.some(r=>String(r).indexOf(':')<0&&+r!==1&&+r!==9);
     body=(bes?ayWrapHTML(['bes'],''):'')+ayWrapHTML(x.q,'')+(m?'<p class="zc-tr">'+esc(m)+'</p><p class="zc-src">Meal: Diyanet İşleri Başkanlığı</p>':'<p class="zc-tr muted">Yükleniyor…</p>'); }
-  else if(!x.ar) body='<p class="zc-tr">'+esc(x.tr)+'</p>'+(x.act==='kehf'?'<p><button class="btn" data-rd="kehf">'+QURANIC+' Kehf sûresini aç</button></p>':'');
+  else if(!x.ar) body='<p class="zc-tr">'+esc(KURANSIZ?x.tr.replace(' Aşağıdaki düğmeyle mushafta açabilirsin.',''):x.tr)+'</p>'+(x.act==='kehf'&&!KURANSIZ?'<p><button class="btn" data-rd="kehf">'+QURANIC+' Kehf sûresini aç</button></p>':'');
   else body='<p class="zc-ar" lang="ar" dir="rtl">'+esc(x.ar)+'</p><p class="zc-ok">'+esc(x.ok)+'</p>'+(x.act?'':'')+'<p class="zc-tr">'+esc(x.tr)+'</p>';
   return '<article class="zcard'+(done?' done':'')+'" data-zi="'+i+'"><header><b>'+esc(x.t)+'</b><span class="zc-rep">'+(x.rep>1?x.rep+' kez':'1 kez')+'</span></header>'+body+
     (x.f?'<p class="zc-f">'+esc(x.f)+'</p>':'')+'<p class="zc-src">Kaynak: '+esc(x.src)+'</p>'+
@@ -2522,7 +2534,7 @@ $('view').addEventListener('click',e=>{
   if(e.target.closest('[data-goto2]')){ state.tab='aile'; savePrefs(); render(); window.scrollTo(0,0); return; }
   if(e.target.closest('[data-vk="ayar"]')){ openSettings('vakit'); return; }
   if(e.target.closest('[data-vk="kible"]')){ openKible(); return; }
-  const bs=e.target.closest('[data-baska]'); if(bs){ const k=bs.dataset.baska.replace('0',''); dgOff(k); DG[k]=bs.dataset.baska.endsWith('0')?0:DG[k]+1; const kart=k==='ayet'?0:1; render();
+  const bs=e.target.closest('[data-baska]'); if(bs){ const k=bs.dataset.baska.replace('0',''); dgOff(k); DG[k]=bs.dataset.baska.endsWith('0')?0:DG[k]+1; const kart=k==='ayet'||KURANSIZ?0:1; render();
     const c=$('view').querySelectorAll('.daily')[kart]; if(c){ if(c.getBoundingClientRect().top<70) c.scrollIntoView({block:'start'}); if(c.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate([{opacity:.35},{opacity:1}],{duration:220}); const b=c.querySelector('[data-baska]'); if(b) b.focus({preventScroll:true}); }
     if(k==='ayet'&&AYC){ for(const rf of ayetRefs(dgSec(AYET_SECME,sod(new Date()),DG.ayet+1))) for(const sg of (AYC[rf]||[])) mpImage(sg[0]).catch(()=>{}); } return; }
   const sh=e.target.closest('[data-share]'); if(sh){ shareDaily(sh.dataset.share); return; }

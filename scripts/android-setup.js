@@ -71,7 +71,10 @@ fs.writeFileSync(gPath, g);
 // 4) Uygulamanın kendi sürümünü ve deposunu bilmesi (güncelleme kontrolü, davet linki)
 const repo = process.env.GITHUB_REPOSITORY || '';
 const store = process.env.VIRD_STORE === '1';
+// Diyanet'in yazılı izni gelene kadar Play paketi mushafsız ve mealsiz çıkar: veri dosyaları pakete hiç girmez.
+const kuransiz = process.env.VIRD_KURANSIZ === '1';
+if (kuransiz) for (const f of ['meal', 'mushaf', 'ayah', 'kelime']) fs.rmSync(path.join(root, 'www', 'data', f + '.json'), { force: true });
 fs.writeFileSync(path.join(root, 'www', 'js', 'build.js'),
-  `window.VIRD_BUILD=${run};window.VIRD_REPO=${JSON.stringify(repo)};window.VIRD_STORE=${store};window.VIRD_YENI_ANAHTAR=${store || process.env.VIRD_YENI_ANAHTAR === '1'};\n`);
+  `window.VIRD_BUILD=${run};window.VIRD_REPO=${JSON.stringify(repo)};window.VIRD_STORE=${store};window.VIRD_KURANSIZ=${kuransiz};window.VIRD_YENI_ANAHTAR=${store || process.env.VIRD_YENI_ANAHTAR === '1'};\n`);
 
-console.log('Vird Android ayarları tamam. Sürüm 1.0.' + run + (repo ? ' / ' + repo : '') + (store ? ' / mağaza sürümü' : '') + ' / imza: ' + path.basename(ks));
+console.log('Vird Android ayarları tamam. Sürüm 1.0.' + run + (repo ? ' / ' + repo : '') + (store ? ' / mağaza sürümü' : '') + (kuransiz ? ' / mushafsız' : '') + ' / imza: ' + path.basename(ks));
