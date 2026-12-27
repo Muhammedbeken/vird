@@ -2027,7 +2027,7 @@ function shareDaily(kind){
 const MP_N=605;
 /* Mağaza test sürümü (VIRD_KURANSIZ): Diyanet'in yazılı izni gelene kadar mushaf ve meal pakete girmez; âyetlerin yalnızca yeri yazılır. */
 function qYer(refs){ return refs.map(r=>{ const [s,a]=String(r).split(':'); return SURELER[+s-1]+' sûresi'+(a?', '+a+'. âyet':''); }).join('; '); }
-function qYerHTML(refs){ return '<p class="zc-tr"><b>'+esc(qYer(refs))+'</b></p><p class="zc-src">Ezberinden ya da kendi mushafından oku.</p>'; }
+function qYerHTML(refs,ad){ return (qYer(refs)===ad?'':'<p class="zc-tr"><b>'+esc(qYer(refs))+'</b></p>')+'<p class="zc-src">Ezberinden ya da kendi mushafından oku.</p>'; }
 const MUSHAF_BASE=window.VIRD_MUSHAF_URL||(REPO?'https://'+REPO.split('/')[0].toLowerCase()+'.github.io/'+REPO.split('/')[1]+'/mushaf/':'mushaf/');
 let MMAP=null,MEAL=null,MEALIX=null,mmBusy=null,AYC=null;
 /* Âyetleri Diyanet mushafından kesip göstermek: her âyetin sayfadaki yeri (satır ve sınırlar) önceden hesaplandı. */
@@ -2306,7 +2306,7 @@ function closeReader(){ rd=null; $('reader').hidden=true; document.body.style.ov
 function zCard(t,x,i){
   const v=Math.min(x.rep,Math.floor(val(t,rd.u,rd.k,'z_'+x.id))),done=v>=x.rep;
   let body;
-  if(x.q&&KURANSIZ) body=qYerHTML(x.q);
+  if(x.q&&KURANSIZ) body=qYerHTML(x.q,x.t);
   else if(x.q){ const m=MEALIX?qMeal(x.q):null; if(!MEALIX) quranData().catch(()=>{});
     const bes=x.q.some(r=>String(r).indexOf(':')<0&&+r!==1&&+r!==9);
     body=(bes?ayWrapHTML(['bes'],''):'')+ayWrapHTML(x.q,'')+(m?'<p class="zc-tr">'+esc(m)+'</p><p class="zc-src">Meal: Diyanet İşleri Başkanlığı</p>':'<p class="zc-tr muted">Yükleniyor…</p>'); }
