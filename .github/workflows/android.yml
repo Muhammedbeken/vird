@@ -123,6 +123,8 @@ jobs:
         env:
           VIRD_KEYSTORE: ${{ runner.temp }}/upload.jks
           VIRD_STORE: '1'
+          # Diyanet'in yazılı izni gelince '0' yap: mushaf ve meal Play sürümünde açılır.
+          VIRD_KURANSIZ: '1'
         run: |
           npm ci
           npx cap add android
