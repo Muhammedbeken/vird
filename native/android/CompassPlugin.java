@@ -67,8 +67,11 @@ public class CompassPlugin extends Plugin implements SensorEventListener {
     }
 
     private void register() {
-        if (rot != null) sm.registerListener(this, rot, SensorManager.SENSOR_DELAY_UI);
-        else {
+        if (rot != null) {
+            sm.registerListener(this, rot, SensorManager.SENSOR_DELAY_UI);
+            // sadece hassasiyet bilgisi için: dönüş sensörü manyetik bozulmayı her telefonda bildirmez
+            if (mag != null) sm.registerListener(this, mag, SensorManager.SENSOR_DELAY_NORMAL);
+        } else {
             hasGrav = false;
             hasGeo = false;
             sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_UI);
@@ -97,6 +100,7 @@ public class CompassPlugin extends Plugin implements SensorEventListener {
     public void onSensorChanged(SensorEvent event) {
         float[] r = new float[9];
         if (rot != null) {
+            if (event.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) return;
             long now = System.currentTimeMillis();
             if (now - last < 50) return;
             last = now;
@@ -144,7 +148,8 @@ public class CompassPlugin extends Plugin implements SensorEventListener {
     }
 
     @Override
-    public void onAccuracyChanged(Sensor sensor, int acc) {
-        accuracy = acc;
+    public void onAccuracyChanged(Sensor sensor, int value) {
+        // ivmeölçerin doğruluğu pusulanınkini ezmesin
+        if (sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD || (mag == null && rot != null)) accuracy = value;
     }
 }

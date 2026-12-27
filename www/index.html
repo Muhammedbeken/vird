@@ -565,6 +565,39 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cobalt);flex:none
 .dz-score{margin:10px 2px 4px;font-weight:700}
 .tabbar button{font-size:.7rem}
 .sec{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:22px 2px 10px}
+/* sürüm 29: dokunma alanları, küçük ekran, onay penceresi */
+:root{--chk:#7F9591}
+:root[data-theme="dark"]{--chk:#6F8C94}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--chk:#6F8C94}}
+body{overflow-x:clip}
+.btn{height:44px}
+.shr,.back,.link,.linkbtn{min-height:40px}
+.icon-btn{width:44px;height:44px}
+.chip{min-height:42px}
+.cats>span.chip{min-height:0}
+.seg button{min-height:40px}
+.chk.lead{width:44px;height:44px;margin:-3px;border-color:var(--chk)}
+.pnav{grid-template-columns:44px 1fr 44px}
+.sum>div{min-width:0}
+.sum-main,.h2,.t-name,.mcard .mh b,.plabel b{overflow-wrap:anywhere}
+.groupsbar .chip{max-width:70vw;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.3;padding:.55rem .85rem}
+.toolbar{flex-wrap:wrap;gap:8px}
+.tabbar button{min-width:0;min-height:52px}
+.matrix td.tn,.matrix thead th:first-child{position:sticky;left:0;z-index:1;background:var(--surface);min-width:6.5rem;max-width:42vw;overflow-wrap:anywhere}
+.stat{min-width:0}
+[data-theme="dark"] .mp-img,[data-theme="dark"] .ay-cv{filter:brightness(.86)}
+[data-theme="dark"] .ay-wrap,[data-theme="dark"] .mp-pg,[data-theme="dark"] .mp-load{background:#dad4c4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.mp-img,.ay-cv){filter:brightness(.86)}:root:not([data-theme="light"]) :is(.ay-wrap,.mp-pg,.mp-load){background:#dad4c4}}
+.kb-uyari{color:var(--danger)}
+.onay-bg{position:fixed;inset:0;z-index:90;background:rgba(6,22,28,.55);display:grid;place-items:center;padding:20px}
+.onay{width:100%;max-width:360px;background:var(--surface);border-radius:18px;padding:20px 18px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.onay h2{font-family:var(--serif);font-size:1.2rem;margin:0 0 6px}
+.onay p{margin:0 0 16px;color:var(--ink-2)}
+.onay div{display:flex;gap:10px}.onay .btn{flex:1;height:48px}
+.onay .btn.sil{background:var(--danger);border-color:var(--danger);color:var(--surface)}
+.gec ol{margin:8px 0 12px;padding-left:1.25rem;line-height:1.5}.gec li{margin:6px 0}
+.gec a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+@media (max-width:370px){.people{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}.btn{padding:0 .65rem}.toolbar .h2{flex-basis:100%}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
 /* açılış: salavat. Açılış simgesindeki yıldız büyüyüp salavatın çerçevesi olur. */
@@ -646,13 +679,12 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cobalt);flex:none
     <div class="kb-box">
       <span class="kb-ptr" aria-hidden="true"></span>
       <div class="kb-dial" id="kbDial">
-        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" class="kb-ring"/><g class="kb-ticks"></g><text x="100" y="26" class="kb-n">K</text><text x="178" y="105" class="kb-c">D</text><text x="100" y="186" class="kb-c">G</text><text x="22" y="105" class="kb-c">B</text></svg>
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="94" class="kb-ring"/><g class="kb-ticks"></g><text x="100" y="38" class="kb-n">K</text><text x="168" y="105" class="kb-c">D</text><text x="100" y="175" class="kb-c">G</text><text x="32" y="105" class="kb-c">B</text></svg>
         <div class="kb-mark" id="kbMark"><span class="kb-kaaba"></span></div>
       </div>
     </div>
     <p class="z-msg" id="kbMsg" aria-live="polite"></p>
     <p class="z-hint" id="kbInfo"></p>
-    <p class="z-hint kb-diag" id="kbDiag"></p>
     <p class="z-hint kb-tip">Doğru sonuç için telefonu düz tut; metal eşyalardan ve elektronik cihazlardan uzak dur. Sapma varsa telefonu havada birkaç kez 8 çizerek pusulayı ayarla.</p>
   </div>
 </div>
@@ -721,8 +753,8 @@ const fDM=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short'});
 const fMonLong=new Intl.DateTimeFormat('tr-TR',{month:'long'});
 const fMonth=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric'});
 const fMonShort=new Intl.DateTimeFormat('tr-TR',{month:'short'});
-let fHijri=null; try{fHijri=new Intl.DateTimeFormat('tr-TR-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'});}catch(e){}
-const pctS=f=>f==null||isNaN(f)?'–':'%'+Math.round(f*100);
+const pct100=f=>f>=0.9999?100:Math.min(99,Math.round(f*100)); // bitmeden %100 görünmez
+const pctS=f=>f==null||isNaN(f)?'–':'%'+pct100(f);
 const pctOr=c=>c&&c.total?c.pct:null; // o dönemde görev yoksa '–' gösterilir
 
 function esmaOfDay(d){ const n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); const b=(((n%33)+33)%33)*3; return [b,b+1,b+2]; }
@@ -732,7 +764,7 @@ const tgt=t=>isDk(t)?t.target*60:t.target;
 const isList=t=>t.unit==='liste';
 const isNamaz=t=>t.unit==='namaz';
 const NAMAZ=[['sabah','Sabah','2 sünnet, 2 farz','imsak'],['ogle','Öğle','4 sünnet, 4 farz, 2 son sünnet','ogle'],['ikindi','İkindi','4 sünnet, 4 farz','ikindi'],['aksam','Akşam','3 farz, 2 sünnet','aksam'],['yatsi','Yatsı','4 sünnet, 4 farz, 2 son sünnet, 3 vitir','yatsi']];
-const isQuranTask=t=>t.unit==='sayfa'&&(t.id==='kuran'||t.id==='kuran_ortak'||/KUR.?AN/.test(String(t.name||'').toLocaleUpperCase('tr-TR')));
+const isQuranTask=t=>t.unit==='sayfa'&&(t.id==='kuran'||t.id==='kuran_ortak'||/KUR['’ʼ`´]?[AÂ]N/.test(String(t.name||'').toLocaleUpperCase('tr-TR')));
 const isBinary=t=>!isEsma(t)&&!isDk(t)&&!isList(t)&&!isNamaz(t)&&t.target===1;
 const ZMAP={}; for(const L of [ZIKIR_SABAH,ZIKIR_AKSAM,NEBEVI_DUALAR,CUMA_SUNNET]) for(const x of L) ZMAP[x.id]=x;
 const DUA_N=5;
@@ -740,7 +772,9 @@ const DUA_N=5;
 const isCuma=t=>t.unit==='liste'&&t.kind==='cuma';
 const activeOn=(t,d)=>!isCuma(t)||!d||d.getDay()===4||d.getDay()===5;
 function cumaK(t,k){ if(!isCuma(t)||!k||k.slice(0,2)!=='d_') return k; const d=parseIso(k.slice(2)); return d.getDay()===4?'d_'+iso(addDays(d,1)):k; }
-const tasksOn=(u,p,d)=>tasksOf(u).filter(t=>t.period===p&&(p!=='d'||activeOn(t,d)));
+/* Perşembe günü cuma görevi görünür ama o günün hesabına katılmaz; yalnızca cumanın hesabına girer. */
+const countOn=(t,d)=>!isCuma(t)||!d||d.getDay()===5;
+const tasksOn=(u,p,d)=>tasksAt(u,p,d).filter(t=>t.period===p&&(p!=='d'||countOn(t,d)));
 const dayIdx=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
 function duaOfDay(d){ const L=NEBEVI_DUALAR.length,b=(((dayIdx(d)*DUA_N)%L)+L)%L; return Array.from({length:Math.min(DUA_N,L)},(_,i)=>NEBEVI_DUALAR[(b+i)%L]); }
 function listItems(t,d){ return t.kind==='aksam'?ZIKIR_AKSAM:t.kind==='dua'?duaOfDay(d||state.cursor):t.kind==='cuma'?CUMA_SUNNET:ZIKIR_SABAH; }
@@ -761,12 +795,28 @@ const SHICON='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke
 const CHECKS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 function ringHTML(f,cat){ const rc='var(--c-'+(CATNAME[cat]?cat:'diger')+')';
   if(f>=0.9999) return '<span class="ring ok" style="--rc:'+rc+'" aria-hidden="true">'+CHECKS+'</span>';
-  return '<span class="ring" style="--rc:'+rc+'" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="rb" cx="20" cy="20" r="16"/><circle class="rf" cx="20" cy="20" r="16" stroke-dasharray="100.53" stroke-dashoffset="'+(100.53*(1-f)).toFixed(2)+'"/></svg><b>'+Math.round(f*100)+'</b></span>'; }
+  return '<span class="ring" style="--rc:'+rc+'" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="rb" cx="20" cy="20" r="16"/><circle class="rf" cx="20" cy="20" r="16" stroke-dasharray="100.53" stroke-dashoffset="'+(100.53*(1-f)).toFixed(2)+'"/></svg><b>'+pct100(f)+'</b></span>'; }
 (function(){ const R=22,r=R*0.7654,p=[]; for(let i=0;i<16;i++){const a=(-90+i*22.5)*Math.PI/180,q=i%2?r:R;p.push((32+q*Math.cos(a)).toFixed(1)+','+(32+q*Math.sin(a)).toFixed(1));}
   const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='none' stroke='#fff' stroke-width='1.3'><polygon points='"+p.join(' ')+"'/><path d='M0 32H10M54 32H64M32 0V10M32 54V64M0 0L16.5 16.5M64 0L47.5 16.5M0 64L16.5 47.5M64 64L47.5 47.5'/></g></svg>";
   const st=document.createElement('style'); st.textContent='.hero::before{background-image:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")}'; document.head.appendChild(st); })();
-let fHp=null; try{ fHp=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric'}); }catch(e){}
-function hijri(d){ if(!fHp) return null; try{ const ps=fHp.formatToParts(d),g=t=>+((ps.find(x=>x.type===t)||{}).value); const r={day:g('day'),month:g('month')}; return r.day&&r.month?r:null; }catch(e){ return null; } }
+let fHp=null; try{ fHp=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',year:'numeric'}); }catch(e){}
+/* Diyanet'in yayımladığı ay başları (dinî günler takvimi). Listede olmayan aylarda Ümmü'l-Kurâ hesabı, varsa Diyanet vakit servisindeki hicrî gün kullanılır. */
+const HIC_AY=['Muharrem','Safer','Rebiülevvel','Rebiülâhir','Cemâziyelevvel','Cemâziyelâhir','Recep','Şaban','Ramazan','Şevval','Zilkade','Zilhicce'];
+const HIC_BAS=[['2026-06-16',1448,1],['2026-11-10',1448,6],['2026-12-10',1448,7],['2027-01-09',1448,8],['2027-02-08',1448,9],['2027-03-09',1448,10],['2027-05-07',1448,12],['2027-06-06',1449,1],['2027-08-03',1449,3],['2027-11-29',1449,7]];
+function hicriUmm(d){ if(!fHp) return null; try{ const ps=fHp.formatToParts(d),g=t=>parseInt((ps.find(x=>x.type===t)||{}).value,10); const r={day:g('day'),month:g('month'),year:g('year')}; return r.day&&r.month&&r.year?r:null; }catch(e){ return null; } }
+function hicriHesap(d){
+  const u=hicriUmm(d); if(!u) return null;
+  const bas=(y,m)=>{ const a=HIC_BAS.find(x=>x[1]===y&&x[2]===m); return a?parseIso(a[0]):null; };
+  const nx=u.month===12?[u.year+1,1]:[u.year,u.month+1],nb=bas(nx[0],nx[1]); if(nb&&d>=nb) return {day:Math.round((d-nb)/864e5)+1,month:nx[1],year:nx[0]};
+  const b=bas(u.year,u.month); if(!b) return u; if(d>=b) return {day:Math.round((d-b)/864e5)+1,month:u.month,year:u.year};
+  const o=hicriHesap(addDays(d,-1)); return o?{day:o.day+1,month:o.month,year:o.year}:u;
+}
+function hijri(d){
+  d=sod(d); const c=hicriHesap(d);
+  const day=typeof VKT!=='undefined'&&VKT&&VKT.days&&VKT.days[iso(d)],a=day&&day.h&&String(day.h).split('.').map(Number);
+  if(a&&a.length===3&&a[0]>=1&&a[0]<=30&&a[1]>=1&&a[1]<=12&&c&&Math.abs((a[2]*12+a[1])*29.53+a[0]-((c.year*12+c.month)*29.53+c.day))<3) return {day:a[0],month:a[1],year:a[2]};
+  return c;
+}
 function tipsFor(d){
   const t=[],wd=d.getDay(),h=hijri(d);
   const bayram=h&&((h.month===10&&h.day===1)||(h.month===12&&h.day>=10&&h.day<=13));
@@ -834,7 +884,7 @@ function sinceFor(u){
   return s||sod(new Date());
 }
 /* yıllık hesap */
-const yCache={};
+const yCache={}; let dver=0,yStamp='';
 function yearStats(u,y){
   const ck=u+'|'+y; if(yCache[ck]) return yCache[ck];
   const today=sod(new Date()); let start=new Date(y,0,1),end=new Date(y,11,31);
@@ -842,12 +892,12 @@ function yearStats(u,y){
   const R={y,start,end,empty:start>end,heat:{},tasks:{},months:Array.from({length:12},()=>({s:0,n:0})),sum:0,n:0,fullDays:0,longest:0};
   if(R.empty) return yCache[ck]=R;
   const TS=tasksOf(u); for(const t of TS) R.tasks[t.id]={t,done:0,n:0,fs:0,amt:0};
-  const add=(p,d)=>{ const k=docKey(p,d); let ds=0,dn=0;
-    for(const t of TS){ if(t.period!==p||!activeOn(t,p==='d'?d:null)) continue; const f=frac(t,u,k,d),st=R.tasks[t.id]; st.n++; st.fs+=f; if(f>=0.9999)st.done++; st.amt+=amount(t,u,k); ds+=f; dn++; R.sum+=f; R.n++; const mo=R.months[d.getMonth()]; mo.s+=f; mo.n++; }
+  const add=(p,d,md)=>{ const k=docKey(p,d); let ds=0,dn=0;
+    for(const t of tasksOn(u,p,d)){ const f=frac(t,u,k,d),st=R.tasks[t.id]||(R.tasks[t.id]={t,done:0,n:0,fs:0,amt:0}); st.n++; st.fs+=f; if(f>=0.9999)st.done++; st.amt+=amount(t,u,k); ds+=f; dn++; R.sum+=f; R.n++; const mo=R.months[(md||d).getMonth()]; mo.s+=f; mo.n++; }
     return dn?ds/dn:null; };
   let run=0;
   for(let d=new Date(start);d<=end;d=addDays(d,1)){ const pc=add('d',d); R.heat[iso(d)]=pc==null?0:pc; if(pc!=null&&pc>=0.9999){R.fullDays++;run++;if(run>R.longest)R.longest=run;} else run=0; }
-  for(let w=sow(start);w<=end;w=addDays(w,7)){ if(w.getFullYear()<y&&addDays(w,6).getFullYear()<y) continue; add('w',w<start&&w.getFullYear()<y?new Date(y,0,1):w); }
+  for(let w=sow(start);w<=end;w=addDays(w,7)){ const th=addDays(w,3); if(th.getFullYear()===y) add('w',w,th); } // hafta, perşembesinin düştüğü yıla sayılır
   for(let m=som(start);m<=end;m=new Date(m.getFullYear(),m.getMonth()+1,1)) add('m',m);
   R.pct=R.n?R.sum/R.n:0;
   return yCache[ck]=R;
@@ -867,7 +917,8 @@ const APK_URL=REPO?'https://github.com/'+REPO+'/releases/latest/download/vird.ap
 const Plug=n=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n];
 const FV=()=>firebase.firestore.FieldValue;
 let ME=lsGet('vird:me')||'',GID=lsGet('vird:gid')||'',UID=null,db=null,gate={mode:'loading'};
-const tokenOf=u=>{ const m=String(u||'').match(/[?&]t=([A-Za-z0-9]{10,40})/); return m?m[1]:null; };
+const tokenOf=u=>{ const sy=String(u||'').match(/[?&]s=(\d{1,3})(?!\d)/); if(sy&&+sy[1]>=1&&+sy[1]<=605&&!lsGet('vird:mp')) lsSet('vird:mp',sy[1]); // taşıma linkindeki mushaf sayfası
+  const m=String(u||'').match(/[?&]t=([A-Za-z0-9]{10,40})/); return m?m[1]:null; };
 // Uygulama kapalıyken dokunulan davet: bağlantı ve kişi kaydı hazır olana kadar burada bekler.
 let pendTok=null,lastTok='',lastTokAt=0;
 function load(){}
@@ -878,11 +929,29 @@ const sharedLabel=()=>{ const G=state.groups[GID]; return G&&G.type==='aile'?'Ai
 state.people={}; state.groups={}; state.glogs={}; state.keep=new Set(); state.keepKey='';
 const DEF_PERSONAL=DEFAULT_TASKS.filter(t=>t.scope!=='aile');
 const DEF_GROUP_AILE=DEFAULT_TASKS.filter(t=>t.scope==='aile');
-let tcache={},tver=0; const bump=()=>{ tver++; tcache={}; };
+let tcache={},tver=0; const bump=()=>{ tver++; dver++; tcache={}; };
 function personalTasks(u){ const P=state.people[u]; const ts=P&&Array.isArray(P.tasks)?normTasks(P.tasks):null; return (ts||clone(DEF_PERSONAL)).map(t=>Object.assign(t,{scope:'kisi'})); }
+/* Görev geçmişi: liste değişince eski liste "şu güne kadar geçerliydi" diye saklanır; geçmiş günler o günün listesiyle hesaplanır. */
+const slimT=t=>{ const o={}; for(const f of ['id','name','period','target','unit','cat','kind','ar']) if(t[f]!=null) o[f]=t[f]; return o; };
+const taskSig=L=>JSON.stringify((L||[]).map(t=>[t.id,t.period,+t.target,t.unit||'',t.kind||'']).sort((a,b)=>a[0]<b[0]?-1:1));
+function histAdd(doc,oldL,newL,since){
+  const y=iso(addDays(sod(new Date()),-1)),H=Array.isArray(doc.hist)?doc.hist:[];
+  if(taskSig(oldL)===taskSig(newL)||H.some(h=>h&&h.u>=y)||(since&&iso(new Date(+since))>y)) return null;
+  return H.concat([{u:y,t:oldL.map(slimT)}]).slice(-40);
+}
+function pickHist(H,ref){ let b=null; if(Array.isArray(H)) for(const h of H) if(h&&h.u>=ref&&Array.isArray(h.t)&&(!b||h.u<b.u)) b=h; return b; }
+function tasksAt(u,p,d){
+  if(!d) return tasksOf(u);
+  const ref=p==='w'?iso(addDays(sow(d),6)):p==='m'?iso(new Date(d.getFullYear(),d.getMonth()+1,0)):iso(d);
+  if(ref>=iso(new Date())) return tasksOf(u);
+  const P=state.people[u],G=state.groups[GID],hp=pickHist(P&&P.hist,ref),hg=pickHist(G&&G.hist,ref),noG=!!(G&&+G.created&&ref<iso(new Date(+G.created)));
+  if(!hp&&!hg&&!noG) return tasksOf(u);
+  const ck='h|'+(u||'')+'|'+(GID||'')+'|'+tver+'|'+(hp?hp.u:'')+'|'+(hg?hg.u:'')+'|'+noG;
+  return tcache[ck]||(tcache[ck]=(hp?(normTasks(hp.t)||[]).map(t=>Object.assign(t,{scope:'kisi'})):personalTasks(u)).concat(noG?[]:hg?(normTasks(hg.t)||[]).map(t=>Object.assign(t,{scope:'aile'})):groupTasks(GID)));
+}
 function groupTasks(g){ const G=state.groups[g]; if(!G||!Array.isArray(G.tasks)) return []; return (normTasks(G.tasks)||[]).map(t=>Object.assign(t,{scope:'aile'})); }
 function tasksOf(u){ const ck=(u||'')+'|'+(GID||'')+'|'+tver; return tcache[ck]||(tcache[ck]=personalTasks(u).concat(groupTasks(GID))); }
-Object.defineProperty(state,'tasks',{get(){ return tasksOf(state.view||ME); },set(){},configurable:true});
+Object.defineProperty(state,'tasks',{get(){ const u=state.view||ME; return PNAME[state.tab]&&!state.editMode?tasksAt(u,state.tab,state.cursor):tasksOf(u); },set(){},configurable:true});
 Object.defineProperty(state,'aile',{get(){ if(!GID) return {}; return state.glogs[GID]||(state.glogs[GID]={}); },set(){},configurable:true});
 const myGroups=()=>((state.people[ME]&&state.people[ME].groups)||[]).filter(g=>state.groups[g]);
 function groupMembers(){
@@ -902,7 +971,21 @@ function onErr(e){ console.warn(e); setStatus('error'); }
 const subs={dev:null,person:{},plogs:{},group:{},glogs:{}};
 function mapLogs(q){ const L={}; for(const x of q.docs){ const d=x.data()||{},o={}; for(const k in d) o[k]=Math.max(0,+d[k]||0); L[x.id]=o; } return L; }
 function statusFrom(q){ setStatus(q.metadata&&q.metadata.fromCache?'offline':(q.metadata&&q.metadata.hasPendingWrites?'saving':'synced')); }
-function overlayPend(){ for(const pk in store.pend){ const pe=store.pend[pk]; const M=pe.g?(state.glogs[pe.g]||(state.glogs[pe.g]={})):(state.logs[pe.u]||(state.logs[pe.u]={})); const row=Object.assign({},M[pe.k]||{}); for(const f in pe.inc) row[f]=Math.max(0,(+row[f]||0)+pe.inc[f]); M[pe.k]=row; } }
+// Bekleyen dokunuşlar yalnızca yeni gelen kaydın üzerine eklenir (başka kişinin kaydı gelince iki kez sayılmaz).
+function overlayPend(g,u,has){ for(const pk in store.pend){ const pe=store.pend[pk]; if((pe.g||null)!==(g||null)||(pe.u||null)!==(u||null)||!has(pe.k)) continue; const M=pe.g?(state.glogs[pe.g]||(state.glogs[pe.g]={})):(state.logs[pe.u]||(state.logs[pe.u]={})); const row=Object.assign({},M[pe.k]||{}); for(const f in pe.inc) row[f]=Math.max(0,(+row[f]||0)+pe.inc[f]); M[pe.k]=row; } }
+/* Son 45 gün (ve bütün hafta/ay kayıtları) canlı dinlenir; daha eski günler telefondaki kopyadan okunur, sunucudan günde bir kez alınır. */
+function logSub(ref,name,g,u){
+  const cut='d_'+iso(addDays(sod(new Date()),-45)),by=ref.orderBy(firebase.firestore.FieldPath.documentId()),box=g?state.glogs:state.logs,id=g||u;
+  let on=true,first=true;
+  const old=q=>{ if(!on||!q.docs.length) return; const c=box[id]||{},o=mapLogs(q); for(const k in c) if(k>=cut) o[k]=c[k]; box[id]=o; overlayPend(g,u,k=>k<cut); dver++; renderSoon(); };
+  const off=by.startAt(cut).onSnapshot({includeMetadataChanges:true},q=>{
+    statusFrom(q); if(!first&&!q.docChanges().length) return; first=false;
+    const c=box[id]||{},o=mapLogs(q); for(const k in c) if(k<cut) o[k]=c[k];
+    box[id]=o; overlayPend(g,u,k=>k>=cut); dver++; renderSoon(); },e=>console.warn('kayıt',name,e));
+  const oq=by.endBefore(cut),fk='vird:eski:'+name,td=iso(new Date());
+  oq.get({source:'cache'}).then(old).catch(()=>{}).then(()=>{ if(on&&lsGet(fk)!==td) return oq.get({source:'server'}).then(q=>{ old(q); lsSet(fk,td); }); }).catch(()=>{});
+  return ()=>{ on=false; off(); };
+}
 function syncSubs(){
   const wantP=new Set(),wantG=new Set();
   if(ME) wantP.add(ME);
@@ -910,11 +993,11 @@ function syncSubs(){
   for(const g of mine){ wantG.add(g); const G=state.groups[g]; if(G&&Array.isArray(G.members)) G.members.forEach(p=>wantP.add(p)); }
   for(const p of wantP) if(!subs.person[p]){
     subs.person[p]=db.collection('people').doc(p).onSnapshot(s=>{ if(s.exists) state.people[p]=s.data()||{}; else if(!s.metadata.fromCache) delete state.people[p]; bump(); syncSubs(); afterMembers(); renderSoon(); if(p===ME&&state.joined){ firstReminders(); addNewTasksOnce(); if(pendTok){ const t=pendTok; pendTok=null; handleToken(t); } } },e=>console.warn('kişi',p,e));
-    subs.plogs[p]=db.collection('people').doc(p).collection('logs').onSnapshot({includeMetadataChanges:true},q=>{ state.logs[p]=mapLogs(q); overlayPend(); statusFrom(q); renderSoon(); },e=>console.warn('kayıt',p,e));
+    subs.plogs[p]=logSub(db.collection('people').doc(p).collection('logs'),p,null,p);
   }
   for(const g of wantG) if(!subs.group[g]){
     subs.group[g]=db.collection('groups').doc(g).onSnapshot(s=>{ if(s.exists) state.groups[g]=s.data()||{}; else if(!s.metadata.fromCache) delete state.groups[g]; bump(); syncSubs(); afterMembers(); renderSoon(); },e=>console.warn('grup',g,e));
-    subs.glogs[g]=db.collection('groups').doc(g).collection('logs').onSnapshot({includeMetadataChanges:true},q=>{ state.glogs[g]=mapLogs(q); overlayPend(); statusFrom(q); renderSoon(); },e=>console.warn('grup kaydı',g,e));
+    subs.glogs[g]=logSub(db.collection('groups').doc(g).collection('logs'),g,g,null);
   }
   for(const p in subs.person) if(!wantP.has(p)){ subs.person[p](); subs.plogs[p](); delete subs.person[p]; delete subs.plogs[p]; delete state.people[p]; delete state.logs[p]; }
   for(const g in subs.group) if(!wantG.has(g)){ subs.group[g](); subs.glogs[g](); delete subs.group[g]; delete subs.glogs[g]; delete state.groups[g]; delete state.glogs[g]; }
@@ -947,7 +1030,7 @@ function setVal(t,u,k,f,n){
   const shared=t.scope==='aile'; if(shared&&!GID) return false;
   const M=shared?(state.glogs[GID]||(state.glogs[GID]={})):(state.logs[u]||(state.logs[u]={}));
   const row=M[k]||(M[k]={}),cur=Math.max(0,+row[f]||0),d=n-cur; if(!d) return true;
-  row[f]=n;
+  row[f]=n; dver++;
   const pk=(shared?'g:'+GID:'p:'+u)+'|'+k,pe=store.pend[pk]||(store.pend[pk]={g:shared?GID:null,u:shared?null:u,k,inc:{}});
   pe.inc[f]=(pe.inc[f]||0)+d; if(!pe.inc[f]) delete pe.inc[f];
   if(!Object.keys(pe.inc).length) delete store.pend[pk];
@@ -990,6 +1073,8 @@ function commitQ(b){
   p.catch(e=>{ if(done) return; done=true; console.warn(e); if(waited) toast('Bir değişiklik sunucuya kaydedilemedi.'); });
   return Promise.race([p,sleep(5000).then(()=>{ waited=true; if(!done) toast('İnternet yok gibi; değişiklik bağlantı gelince gönderilecek.'); })]);
 }
+// "Kaydedildi" ancak sunucu onaylayınca denir; internet yoksa bekleyen yazma olarak söylenir.
+function saved(p,msg){ let d=false; p.then(()=>{ if(!d){ d=true; toast(msg||'Kaydedildi.'); } }).catch(e=>{ d=true; console.warn(e); toast('Kaydedilemedi.'); }); setTimeout(()=>{ if(!d){ d=true; toast('Telefona kaydedildi; internet gelince gönderilecek.'); } },4000); }
 async function createPerson(name,groups){
   const p=db.collection('people').doc(),b=db.batch(),now=Date.now();
   b.set(p,{name,since:now,owner:UID,managed:false,groups:groups||[],tasks:clone(DEF_PERSONAL),consent:consentRec()});
@@ -1047,6 +1132,7 @@ async function pickExisting(pid){
   const pg=gate,b=db.batch(); if(!pg.inv||pg.inv.target!==pid) throw new Error('davet bu kişi için değil');
   b.set(db.collection('devices').doc(UID),{pid,joined:pg.inv.gid,invite:pg.t});
   b.update(db.collection('people').doc(pid),{owner:UID,managed:false,consent:consentRec()});
+  for(const f of ['zk1','nm1','es1','cm1']) lsSet('vird:'+f,'1'); // eski kayda dönüşte, silinmiş hazır görevler geri eklenmesin
   await commitQ(b); delSoft(db.collection('invites').doc(pg.t)); ME=pid; GID=pg.inv.gid; lsSet('vird:me',ME); lsSet('vird:gid',GID); gate={mode:'ready'}; state.view=ME; subscribeRoot();
   const nm=String(pg.inv.fname||(pg.names||{})[pid]||'').slice(0,30);
   if(nm) db.collection('groups').doc(pg.inv.gid).update({['names.'+pid]:nm}).catch(e=>console.warn(e));
@@ -1101,7 +1187,7 @@ async function sendInvite(forPid){
     let fname='';
     if(forPid){ fname=String((state.people[forPid]||{}).name||'').slice(0,30); inv.target=forPid; inv.fname=fname; }
     await Promise.race([ref.set(inv),sleep(4000)]);
-    const link=(DAVET_URL||'vird://davet')+'?t='+ref.id;
+    const link=(DAVET_URL||'vird://davet')+'?t='+ref.id+(forPid===ME&&lsGet('vird:mp')?'&s='+mushafLast():''); if(forPid===ME) state.tasiLink=link;
     const text=forPid
       ?(forPid===ME?'Vird’i yeni telefonuna taşımak için bu linki yeni telefonda aç (24 saat geçerli): ':(fname||'Bu kişi')+' için Vird bağlantı linki. Kendi telefonunda açınca kayıtlarıyla birlikte “'+(G.name||'grup')+'” grubuna bağlanır (24 saat geçerli): ')+link
       :(myName()?myName()+' seni ':'')+'Vird’de “'+(G.name||'grup')+'” grubuna davet ediyor (7 gün geçerli): '+link;
@@ -1110,6 +1196,21 @@ async function sendInvite(forPid){
     else if(navigator.share) await navigator.share({title:'Vird daveti',text});
     else { await navigator.clipboard.writeText(text); toast('Davet linki kopyalandı.'); }
   }catch(e){ if(!/cancel|abort/i.test(String((e&&e.message)||e))) toast('Davet gönderilemedi.'); }
+}
+/* Yeni imza anahtarına geçiş: uygulama silinip yeniden kurulacağı için önce kayıtları geri getirecek kişisel link hazırlanır. */
+function yeniKurHTML(){
+  const l=state.tasiLink;
+  return '<section class="card card-pad join gec"><h2 class="h2">Yeni sürüm hazır (1.0.'+state.update+')</h2><p>Bu sürüm için uygulamayı bir kez silip yeniden kurman gerekiyor. Kayıtların kaybolmasın diye <b>önce taşıma linkini hazırla.</b></p>'+
+    (l?'<ol><li>Taşıma linkini WhatsApp\'ta kendine ya da ailenden birine gönder. Grupta paylaşma; 24 saat geçerli.</li><li>Yeni sürümü indir.</li><li>Vird\'i telefondan kaldır, indirdiğin dosyayı kur.</li><li>Kendine gönderdiğin linke dokun; kayıtların ve grupların geri gelir.</li></ol><p class="small muted">İl, ilçe ve bildirim ayarlarını yeniden seçmen gerekir.</p><div class="ed-row"><button class="btn plus" data-tasi="1">Linki tekrar gönder</button><button class="btn" data-tasi="kopya">Linki kopyala</button><a class="btn" href="'+esc(APK_URL)+'">Yeni sürümü indir</a></div>'
+      :'<div class="join-row"><button class="btn plus" data-tasi="1">Taşıma linkini hazırla</button></div>')+'</section>';
+}
+async function tasiHazirla(btn){
+  btn.disabled=true;
+  try{ if(navigator.onLine===false){ toast('Link hazırlamak için internet gerekiyor.'); return; }
+    flush(); if(!GID||!state.groups[GID]){ await createGroup((myName()||'Benim')+' (kişisel)','ozel'); for(let i=0;i<20&&!state.groups[GID];i++) await sleep(150); }
+    await sendInvite(ME);
+  }catch(e){ console.warn(e); toast('Link hazırlanamadı. Tekrar dene.'); }
+  finally{ btn.disabled=false; render(); }
 }
 async function deleteMyData(){
   if(!ME) return;
@@ -1178,15 +1279,18 @@ async function scheduleReminders(ask){
     let exact=true; try{ if(LN.checkExactNotificationSetting){ const x=await LN.checkExactNotificationSetting(); exact=!x||x.exact_alarm!=='denied'; } }catch(e){}
     state.exact=exact?'granted':'denied';
     const pend=await LN.getPending(); if(pend.notifications.length) await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
-    const list=[],now=Date.now(),ic={smallIcon:'ic_stat_vird',iconColor:'#173E73'};
-    // her gün tekrarlayanlar
-    for(const r of REM) if(r.en&&!r.days.length) list.push(Object.assign({id:r.id*10,title:'Vird: '+r.t,body:r.b,schedule:{on:{hour:r.h,minute:r.m},allowWhileIdle:true}},ic));
-    // tarihe bağlı olanlar: önümüzdeki 14 gün (uygulama her açıldığında yenilenir)
+    if(LN.createChannel) try{
+      await LN.createChannel({id:'vakit',name:'Namaz vakitleri',description:'Vakit girmeden önceki bildirimler',importance:4,visibility:1,vibration:true});
+      await LN.createChannel({id:'hatirlatma',name:'Hatırlatmalar',description:'Günlük ve haftalık hatırlatmalar',importance:4,visibility:1,vibration:true});
+      if(LN.deleteChannel) await LN.deleteChannel({id:'default'}).catch(()=>{});
+    }catch(e){ console.warn('kanal',e); }
+    const list=[],now=Date.now(),ic={smallIcon:'ic_stat_vird',iconColor:'#173E73',channelId:'hatirlatma'},iv=Object.assign({},ic,{channelId:'vakit'});
+    // Hepsi tek tek tarihiyle kurulur (tekrarlayan alarm uyku kipinde gecikiyordu): önümüzdeki 21 gün, uygulama her açıldığında yenilenir
     const today=sod(new Date());
-    for(let i=0;i<14;i++){
+    for(let i=0;i<21;i++){
       const d=addDays(today,i),wd=d.getDay()+1;
       for(const r of REM){
-        if(!r.en||!r.days.length) continue;
+        if(!r.en) continue;
         const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),r.h,r.m); if(+at<=now) continue;
         let title='Vird: '+r.t,body=r.b;
         if(r.id===4){
@@ -1197,7 +1301,7 @@ async function scheduleReminders(ask){
           if(!pp&&!bz) continue;
           title='Vird: Yarın sünnet oruç günü';
           body='Yarın '+(pp?(twd===1?'Pazartesi':'Perşembe'):'')+(pp&&bz?', ayrıca ':'')+(bz?'Eyyâm-ı bîz ('+h.day+'. gün)':'')+'. Niyet etmeyi ve sahura kalkmayı unutma.';
-        } else if(!r.days.includes(wd)) continue;
+        } else if(r.days.length&&!r.days.includes(wd)) continue;
         list.push(Object.assign({id:3000+i*10+r.id,title,body,schedule:{at,allowWhileIdle:true}},ic));
       }
       if(vkNotify()&&VKT&&VKT.key===vkKey()){
@@ -1206,7 +1310,7 @@ async function scheduleReminders(ask){
           if(!VK.sel[k]) return; const hm2=String(day[k]||'').split(':').map(Number); if(hm2.length!==2||isNaN(hm2[0])||isNaN(hm2[1])) return;
           const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),hm2[0],hm2[1]-VK.off); if(+at<=now) return;
           const nm=k==='ogle'&&d.getDay()===5?'Cuma (öğle)':VAKITN[k];
-          list.push(Object.assign({id:5000+i*10+vi,title:nm+' vaktine '+VK.off+' dakika kaldı',body:nm+' vakti '+day[k]+' saatinde giriyor ('+vkLabel()+').',schedule:{at,allowWhileIdle:true}},ic));
+          list.push(Object.assign({id:5000+i*10+vi,title:nm+' vaktine '+VK.off+' dakika kaldı',body:nm+' vakti: '+day[k]+' ('+vkLabel()+')',schedule:{at,allowWhileIdle:true}},iv));
         });
       }
     }
@@ -1224,7 +1328,7 @@ function addNewTasksOnce(){
   if(needN&&!have.has('namaz_vakit')){ const nt=DEFAULT_TASKS.find(t=>t.id==='namaz_vakit'); if(nt){ L=[clone(nt)].concat(L); changed=true; } }
   if(needE&&L.some(t=>t.id==='esma')){ L=L.filter(t=>t.id!=='esma'); changed=true; }
   if(needC&&!L.some(t=>t.id==='cuma_sunnet')){ const ct=DEFAULT_TASKS.find(t=>t.id==='cuma_sunnet'); if(ct){ let at=L.findIndex(t=>t.id==='peygamber_dua'); if(at<0) at=L.findIndex(t=>t.id==='aksam_zikir'); at=at<0?L.length:at+1; L.splice(at,0,clone(ct)); changed=true; } }
-  if(changed){ P.tasks=L; bump(); db.collection('people').doc(ME).update({tasks:L}).catch(()=>{}); }
+  if(changed){ const o={tasks:L},hs=histAdd(P,personalTasks(ME),normTasks(L),P.since); if(hs) o.hist=hs; P.tasks=L; bump(); db.collection('people').doc(ME).update(o).catch(()=>{}); }
 }
 function firstReminders(){ if(remDone) return; remDone=true; scheduleReminders(!lsGet('vird:remAsked')); lsSet('vird:remAsked','1'); }
 
@@ -1271,7 +1375,7 @@ async function resolveDiyanet(il,ilce){
   const ds=await httpGet(EZ+'/ilceler/'+c.SehirID)||[];
   const want=ILCE_ALIAS[fold(ilce)]||fold(ilce);
   let d=ilce!=='Merkez'&&ds.find(x=>fold(x.IlceAdi)===want||fold(x.IlceAdiEn)===want),center=false;
-  if(!d){ d=ds.find(x=>fold(x.IlceAdi)===fold(c.SehirAdi))||ds.find(x=>names.includes(fold(x.IlceAdi)))||ds.find(x=>fold(x.IlceAdi)==='MERKEZ')||ds[0]; center=ilce!=='Merkez'; }
+  if(!d){ d=ds.find(x=>fold(x.IlceAdi)===fold(c.SehirAdi))||ds.find(x=>names.includes(fold(x.IlceAdi)))||ds.find(x=>fold(x.IlceAdi)==='MERKEZ'); center=ilce!=='Merkez'; }
   if(!d) throw new Error('ilçe bulunamadı');
   const r={iid:String(d.IlceID),center,dname:trTitle(d.IlceAdi)}; cache[ck]=r; lsSet('vird:dyn',JSON.stringify(cache)); return r;
 }
@@ -1282,28 +1386,35 @@ async function fetchVakitler(){
     info=await resolveDiyanet(VK.il,VK.ilce);
     const a=await httpGet(EZ+'/vakitler/'+info.iid);
     for(const d of (a||[])){ const p=String(d.MiladiTarihKisa||'').split('.'); if(p.length!==3) continue;
-      const v={imsak:hhmm(d.Imsak),gunes:hhmm(d.Gunes),ogle:hhmm(d.Ogle),ikindi:hhmm(d.Ikindi),aksam:hhmm(d.Aksam),yatsi:hhmm(d.Yatsi)};
+      const v={imsak:hhmm(d.Imsak),gunes:hhmm(d.Gunes),ogle:hhmm(d.Ogle),ikindi:hhmm(d.Ikindi),aksam:hhmm(d.Aksam),yatsi:hhmm(d.Yatsi),h:String(d.HicriTarihKisa||'')};
       if(v.imsak&&v.ogle&&v.yatsi) days[p[2]+'-'+pad(+p[1])+'-'+pad(+p[0])]=v; }
     if(Object.keys(days).length) src='diyanet';
   }catch(e){ console.warn('Diyanet vakitleri',e); }
   if(!src){
-    const n=new Date(),n2=new Date(n.getFullYear(),n.getMonth()+1,1),adr=(VK.ilce&&VK.ilce!=='Merkez'?VK.ilce+', ':'')+VK.il+', Türkiye';
-    for(const [y,m] of [[n.getFullYear(),n.getMonth()+1],[n2.getFullYear(),n2.getMonth()+1]]){
-      const j=await httpGet('https://api.aladhan.com/v1/calendarByAddress/'+y+'/'+m+'?address='+encodeURIComponent(adr)+'&method=13');
-      for(const d of ((j&&j.data)||[])){ const g=String((d.date&&d.date.gregorian&&d.date.gregorian.date)||'').split('-'); if(g.length!==3) continue; const T=d.timings||{};
-        days[g[2]+'-'+g[1]+'-'+g[0]]={imsak:hhmm(T.Fajr),gunes:hhmm(T.Sunrise),ogle:hhmm(T.Dhuhr),ikindi:hhmm(T.Asr),aksam:hhmm(T.Maghrib),yatsi:hhmm(T.Isha)}; }
-    }
+    const P=KOORD[VK.il],c=P&&((VK.ilce&&P[VK.ilce])||P['']),t0=sod(new Date());
+    if(c) for(let i=0;i<40;i++){ const d=addDays(t0,i),v=vakitHesap(c[0],c[1],d); if(v.imsak&&v.aksam&&v.yatsi) days[iso(d)]=v; }
     src='hesap';
   }
   if(!Object.keys(days).length) throw new Error('vakit bulunamadı');
   VKT={key:vkKey(),src,center:!!(info&&info.center&&src==='diyanet'),dname:info&&info.dname||'',days,at:Date.now()}; lsSet('vird:vkt2',JSON.stringify(VKT));
+}
+/* Yedek vakit hesabı: Diyanet ölçüleri (imsak 18°, yatsı 17°, ikindi asr-ı evvel) ve temkin süreleriyle, telefonda, internetsiz. */
+function vakitHesap(lat,lng,d){
+  const R=Math.PI/180,sn=x=>Math.sin(x*R),cs=x=>Math.cos(x*R),mod=(a,b)=>((a%b)+b)%b;
+  const D0=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5+2440587.5-2451545;
+  const sun=h=>{ const n=D0+(h-3)/24,g=mod(357.529+0.98560028*n,360),q=mod(280.459+0.98564736*n,360),L=q+1.915*sn(g)+0.020*sn(2*g),e=23.439-0.00000036*n; let ra=Math.atan2(cs(e)*sn(L),cs(L))/R/15; ra=mod(ra,24); let eq=q/15-ra; if(eq>12) eq-=24; if(eq<-12) eq+=24; return {dec:Math.asin(sn(e)*sn(L))/R,eq}; };
+  const noon=h=>12+3-lng/15-sun(h).eq;
+  const at=(alt,h,sg)=>{ for(let i=0;i<4;i++){ const u=sun(h),c=(sn(alt)-sn(lat)*sn(u.dec))/(cs(lat)*cs(u.dec)); if(c<-1||c>1) return NaN; h=noon(h)+sg*Math.acos(c)/R/15; } return h; };
+  const asr=(()=>{ let h=15; for(let i=0;i<4;i++){ const u=sun(h),alt=Math.atan(1/(1+Math.tan(Math.abs(lat-u.dec)*R)))/R,c=(sn(alt)-sn(lat)*sn(u.dec))/(cs(lat)*cs(u.dec)); h=noon(h)+Math.acos(c)/R/15; } return h; })();
+  const f=(h,add)=>{ if(isNaN(h)) return ''; const m=Math.round(h*60+add); return pad(Math.floor(m/60)%24)+':'+pad(m%60); };
+  return {imsak:f(at(-18,5,-1),0),gunes:f(at(-0.833,7,-1),-7),ogle:f(noon(12),5),ikindi:f(asr,4),aksam:f(at(-0.833,18,1),7),yatsi:f(at(-17,20,1),0)};
 }
 let vkBusy=false,vkFailAt=0;
 async function ensureVakitler(force){
   if(!vkReady()||vkBusy) return;
   if(!force&&vkFailAt&&Date.now()-vkFailAt<90000) return;
   const need=iso(addDays(sod(new Date()),7));
-  const stale=VKT&&VKT.src==='hesap'&&Date.now()-(+VKT.at||0)>6*3600e3;
+  const stale=VKT&&VKT.src==='hesap'&&Date.now()-(+VKT.at||0)>30*60e3;
   if(!force&&!stale&&VKT&&VKT.key===vkKey()&&VKT.days[need]) return;
   vkBusy=true; state.vkErr=''; if(!VKT||VKT.key!==vkKey()) render();
   try{ await fetchVakitler(); vkFailAt=0; }catch(e){ console.warn(e); vkFailAt=Date.now(); state.vkErr='Namaz vakitleri alınamadı. İnternet bağlantını kontrol et; uygulama tekrar deneyecek.'; }
@@ -1320,12 +1431,12 @@ function hmDiff(a,b){ const x=String(a||'').split(':').map(Number),y=String(b||'
 function vkBase(d){ return VKT&&VKT.key===vkKey()&&VKT.days[iso(d)]||null; }
 function vkDay(d,adj){ const b=vkBase(d); if(!b) return null; const A=adj||VK.adj||{},o={}; for(const [k] of VAKIT) o[k]=A[k]?shiftHM(b[k],A[k]):b[k]; return o; }
 const adjText=A=>VAKIT.filter(([k])=>A&&A[k]).map(([k,n])=>n+' '+(A[k]>0?'+':'')+A[k]+' dk').join(', ');
-const kalanTxt=m=>m>=60?Math.floor(m/60)+' sa '+(m%60)+' dk':m+' dk';
+const kalanTxt=m=>m>=60?Math.floor(m/60)+' sa'+(m%60?' '+(m%60)+' dk':''):m+' dk';
 function vkSourceNote(){
   if(!VKT) return '';
   const at=adjText(VK.adj),ex=at?' Senin düzeltmen uygulandı: '+at+'.':'';
-  if(VKT.src==='diyanet') return 'Kaynak: Diyanet İşleri Başkanlığı.'+(VKT.center?' Diyanet '+VK.ilce+' için ayrı vakit yayımlamıyor; '+VK.il+' merkez vakitleri esas alındı.':'')+ex;
-  return 'Diyanet servisine şu an ulaşılamadı; vakitler hesaplamayla bulundu ve birkaç dakika farklı olabilir. Bağlantı gelince Diyanet vakitlerine dönülür.'+ex;
+  if(VKT.src==='diyanet') return 'Kaynak: Diyanet İşleri Başkanlığı vakitleri (ezanvakti.emushaf.net üzerinden).'+(VKT.center?' Diyanet '+VK.ilce+' için ayrı vakit yayımlamıyor; '+VK.il+' merkez vakitleri esas alındı.':'')+ex;
+  return 'Diyanet vakitlerine şu an ulaşılamadı; vakitler Diyanet ölçüleriyle telefonda hesaplandı ve 1-2 dakika farklı olabilir. Oruçta ezanı esas al. Bağlantı gelince Diyanet vakitlerine dönülür.'+ex;
 }
 function vakitHTML(d){
   if(!vkReady()) return '<section class="card card-pad vakit"><div class="vh"><h2 class="h2">Namaz vakitleri</h2><button class="btn" data-vk="ayar">Ayarla</button></div><p class="small muted" style="margin:6px 0 0">'+(VK.en?'İlini ve ilçeni seç; vakitleri görür, her vakitten önce bildirim alırsın.':'İlini ve ilçeni seç; vakitleri görür, istersen her vakitten önce bildirim alırsın.')+'</p></section>';
@@ -1343,7 +1454,7 @@ setInterval(()=>{ const el=document.getElementById('vkNext'); if(!el||!VKT) retu
 async function checkUpdate(){
   if(!REPO||!BUILD||window.VIRD_STORE) return; // Play sürümü güncellemeyi mağazadan alır
   try{ const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/tags/latest',{cache:'no-store'}); if(!r.ok) return;
-    const j=await r.json(),n=+((String(j.name||'').match(/(\d+)\s*$/)||[])[1]||0); if(n>BUILD){ state.update=n; render(); } }catch(e){}
+    const j=await r.json(),n=+((String(j.name||'').match(/(\d+)\s*$/)||[])[1]||0); if(n>BUILD){ state.update=n; state.yenikur=!window.VIRD_YENI_ANAHTAR&&/YENI-ANAHTAR/.test(String(j.body||'')); render(); } }catch(e){}
 }
 
 /* günün ayeti ve hadisi */
@@ -1356,7 +1467,7 @@ let ayPre=0;
 function ayetPrefetch(d){ if(ayPre||!AYC) return; ayPre=1; const pg=new Set(); for(let i=0;i<3;i++){ const e=ayetOfDay(addDays(d,i)); for(const r of ayetRefs(e)) for(const sg of (AYC[r]||[])) pg.add(sg[0]); if(e[1]===1&&e[0]!==1&&e[0]!==9) pg.add(605); } for(const n of pg) mpImage(n).catch(()=>{}); }
 function dailyHTML(d,compact){
   const e=ayetOfDay(d),refs=ayetRefs(e);
-  if(!MEALIX) quranData().catch(()=>{}); else setTimeout(()=>ayetPrefetch(d),1500);
+  if(MEALIX) setTimeout(()=>ayetPrefetch(d),1500); else if(!document.getElementById('acilis')) quranData().catch(()=>{});
   const meal=MEALIX?qMeal(refs):null,bes=e[1]===1&&e[0]!==1&&e[0]!==9;
   const a=(e[3]?'<p class="d-ctx">'+esc(e[3])+'</p>':'')+(bes?ayWrapHTML(['bes'],''):'')+ayWrapHTML(refs,'')+(meal?'<p class="d-tr">'+esc(meal)+'</p>':'<p class="d-tr muted">Yükleniyor…</p>')+'<p class="d-ref">'+esc(ayetRefText(e))+'</p>';
   const H=HADISLER[(dayN(d)%HADISLER.length+HADISLER.length)%HADISLER.length];
@@ -1367,6 +1478,7 @@ function dailyHTML(d,compact){
 }
 
 function onBack(){
+  if($('onay')){ onayKapat(); return; }
   if(dz.on){ closeDers(); return; }
   if(state.tab==='ilim'&&state.ilimSel){ state.ilimSel=null; render(); window.scrollTo(0,0); return; }
   if(mp.on){ if(!$('mpJumpBox').hidden){ $('mpJumpBox').hidden=true; return; } closeMushaf(); return; }
@@ -1402,7 +1514,7 @@ async function init(){
 function renderJoin(){
   const box=$('joinBox');
   if(state.joined){
-    let h2=state.update?'<div class="card card-pad upd"><span>Yeni sürüm hazır (1.0.'+state.update+').</span><a href="'+esc(APK_URL)+'">İndir ve kur</a></div>':'';
+    let h2=state.update&&state.yenikur?yeniKurHTML():state.update?'<div class="card card-pad upd"><span>Yeni sürüm hazır (1.0.'+state.update+').</span><a href="'+esc(APK_URL)+'">İndir ve kur</a></div>':'';
     if(!hasConsent()) h2='<section class="card card-pad join"><h2 class="h2">Onayın gerekiyor</h2><p class="muted">Vird, ibadet kayıtlarını grubunla paylaşabilmek için Google Firebase’te saklıyor. Bu kayıtlar kanunen özel nitelikli kişisel veri sayıldığı için açık onayını istiyoruz.</p>'+consentBox()+'<div class="join-row"><button class="btn plus" id="cOkBtn">Onaylıyorum</button></div><p class="small muted">Onay vermek istemezsen Ayarlar &gt; Bu telefon &gt; Verilerimi sil ile bütün kayıtlarını silebilirsin.</p></section>'+h2;
     if(state.offer) h2+='<section class="card card-pad join"><h2 class="h2">“'+esc(state.offer.inv.gname||'Grup')+'” grubuna davet edildin</h2><p class="muted">'+esc(state.offer.inv.by?state.offer.inv.by+' seni davet etti. ':'')+'Katılınca gruptakiler ilerlemeni görür, sen de onlarınkini. Diğer grupların olduğu gibi kalır.</p><div class="join-row"><button class="btn plus" id="ofYes">Katıl</button><button class="btn ghost" id="ofNo">Vazgeç</button></div></section>';
     const sg='j'+h2.length+(state.offer?state.offer.t:'')+(hasConsent()?'c':''); if(box.dataset.sig!==sg){ box.dataset.sig=sg; box.innerHTML=h2; } return;
@@ -1490,7 +1602,7 @@ function namazHTML(t,u,k,hideDone){
     const vt=day&&day[vk]?' ('+(key==='sabah'?'imsak ':'')+day[vk]+')':'';
     const lead=ed?'<button class="chk lead'+(on?' on':'')+'" data-act="nmtog" data-nk="'+key+'" style="--rc:var(--c-'+(CATNAME[t.cat]?t.cat:'diger')+')" aria-hidden="true" tabindex="-1">'+CHECK+'</button>':ringHTML(on?1:0,t.cat);
     const mo=ed?'<button class="t-main" data-act="nmtog" data-nk="'+key+'" aria-pressed="'+on+'" aria-label="'+nm+' namazı: '+(on?'kılındı, geri al':'vaktinde ve sünnetleriyle kıldım')+'">':'<div class="t-main">',mc=ed?'</button>':'</div>';
-    h+='<li class="task sub bin'+(on?' done':'')+'" data-id="'+esc(t.id)+'">'+lead+mo+'<span class="t-name">'+(key==='ogle'&&state.cursor.getDay()===5?'Cuma (öğle)':nm)+'<span class="t-ar" style="font-family:var(--sans);font-size:.85rem">'+esc(vt)+'</span></span><span class="t-val">'+(on?'Kılındı':rek)+'</span>'+mc+'</li>'; }
+    h+='<li class="task sub bin'+(on?' done':'')+'" data-id="'+esc(t.id)+'">'+lead+mo+'<span class="t-name">'+(key==='ogle'&&state.cursor.getDay()===5?'Cuma (öğle)':nm)+'<span class="t-ar" style="font-family:var(--sans);font-size:.85rem">'+esc(vt)+'</span></span><span class="t-val">'+(on?'Kılındı':key==='ogle'&&state.cursor.getDay()===5?'Cuma: 4 sünnet, 2 farz, 4 son sünnet':rek)+'</span>'+mc+'</li>'; }
   return h;
 }
 function esmaHTML(t,u,k,hideDone){
@@ -1503,7 +1615,7 @@ function esmaHTML(t,u,k,hideDone){
   return h;
 }
 function catPills(u,p,d){
-  const k=docKey(p,d),ts=state.tasks.filter(t=>t.period===p&&(p!=='d'||activeOn(t,d))); let h='';
+  const k=docKey(p,d),ts=tasksOn(u,p,d); let h='';
   for(const [cid,cn] of CATS){ const g=ts.filter(t=>t.cat===cid); if(!g.length) continue; let s=0,dn=0; for(const t of g){ const f=frac(t,u,k,d); s+=f; if(f>=0.9999)dn++; }
     h+='<span class="cpill">'+ringHTML(s/g.length,cid)+esc(cn)+' '+dn+'/'+g.length+'</span>'; }
   return h?'<div class="cats">'+h+'</div>':'';
@@ -1520,21 +1632,21 @@ function viewPeriod(){
   const c=comp(u,p,d); let sub,cls='sum-sub';
   if(p==='d'){ const n=streak(u); sub=n?'Tam gün serisi: '+n+' gün':'Bugünü tamamla, seri başlasın'; if(n)cls+=' streak'; } else sub=remainingText(p,d);
   let h='<div class="seg perseg" role="tablist" aria-label="Dönem">'+['d','w','m'].map(x=>'<button data-per="'+x+'" aria-pressed="'+(x===p)+'">'+PNAME[x]+'</button>').join('')+'</div>'+periodNav()+'<section class="hero"><div class="sum">'+starHTML(true).replace('class="star"','class="star" id="sumStar"')+'<div><p class="sum-who">'+esc(dname(u))+(u!==state.me&&!isManaged(u)?', yalnızca izleme':'')+'</p><p class="sum-main num">'+(c.total?c.done+' / '+c.total+' görev tamam':'Bu dönem için görev yok')+'</p><p class="'+cls+'">'+esc(sub)+'</p></div></div>'+catPills(u,p,d)+historyHTML(u)+'</section>';
-  if(false){ const tp=tipsFor(d); if(tp.length) h+='<section class="card card-pad tips"><h2 class="h2">Bugün için</h2><ul>'+tp.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></li>').join('')+'</ul><p class="fine">Hicrî tarih Ümmü\'l-Kurâ takvimine göre; Diyanet takviminden bir gün farklı olabilir.</p></section>'; }
+  if(false){ const tp=tipsFor(d); if(tp.length) h+='<section class="card card-pad tips"><h2 class="h2">Bugün için</h2><ul>'+tp.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></li>').join('')+'</ul><p class="fine">Hicrî tarih, Diyanet\'in yayımladığı dinî günler takvimine göredir.</p></section>'; }
   const ts=state.tasks.filter(t=>t.period===p&&(p!=='d'||state.editMode||activeOn(t,d))),hide=state.filter==='left',keepK='p|'+k+'|'+u+'|'+state.filter;
   if(state.keepKey!==keepK){ state.keepKey=keepK; state.keep=new Set(ts.filter(t=>frac(t,u,k,d)<0.9999).map(t=>t.id)); }
-  const left=ts.filter(t=>frac(t,u,k,d)<0.9999).length;
+  const cnt=t=>p!=='d'||countOn(t,d),left=ts.filter(t=>cnt(t)&&frac(t,u,k,d)<0.9999).length;
   const canEd=u===ME&&state.joined;
   h+='<div class="toolbar"><h2 class="h2">Görevler</h2><div class="tb-r">'+(state.editMode?'':'<div class="seg" role="group" aria-label="Görev filtresi"><button data-filter="all" aria-pressed="'+!hide+'">Tümü</button><button data-filter="left" aria-pressed="'+hide+'">Kalan '+left+'</button></div>')+(canEd?'<button class="btn'+(state.editMode?' plus':'')+'" data-edit>'+(state.editMode?'Bitti':'Düzenle')+'</button>':'')+'</div></div>';
   if(state.editMode) h+='<p class="small muted" style="margin:-4px 2px 10px">Bir göreve dokun ve düzenle; oklarla sırasını değiştir. İpucu: düzenleme modunda olmadan da göreve basılı tutarak düzenleyebilirsin.</p>';
   let groups='';
   for(const [cid,cname] of CATS){
     const gts=ts.filter(t=>t.cat===cid); if(!gts.length) continue;
-    const gd=gts.filter(t=>frac(t,u,k,d)>=0.9999).length;
+    const gc=gts.filter(cnt),gd=gc.filter(t=>frac(t,u,k,d)>=0.9999).length;
     const em=state.editMode&&canEd;
     const rows=em?gts.map(t=>editRowHTML(t)).join(''):gts.filter(t=>!hide||frac(t,u,k,d)<0.9999||state.keep.has(t.id)).map(t=>isNamaz(t)?namazHTML(t,u,k,false):isEsma(t)?esmaHTML(t,u,k,false):rowHTML(t,u,k)).join('');
     if(!rows) continue;
-    groups+='<section class="group" style="--rc:var(--c-'+cid+')"><div class="g-head"><h3 class="h2">'+esc(cname)+'</h3><span>'+gd+' / '+gts.length+'</span></div><ul class="tasks">'+rows+'</ul>'+(state.editMode&&canEd?'<button class="link addt" data-tedit="" data-tper="'+p+'" data-tcat="'+cid+'">+ '+esc(cname)+' görevi ekle</button>':'')+'</section>';
+    groups+='<section class="group" style="--rc:var(--c-'+cid+')"><div class="g-head"><h3 class="h2">'+esc(cname)+'</h3><span>'+(gc.length?gd+' / '+gc.length:'cuma günü sayılır')+'</span></div><ul class="tasks">'+rows+'</ul>'+(state.editMode&&canEd?'<button class="link addt" data-tedit="" data-tper="'+p+'" data-tcat="'+cid+'">+ '+esc(cname)+' görevi ekle</button>':'')+'</section>';
   }
   if(state.editMode&&canEd) groups+='<p style="margin:14px 2px"><button class="btn" data-tedit="" data-tper="'+p+'" data-tcat="diger">+ Yeni görev</button></p>';
   h+=groups||'<section class="card"><p class="empty">'+(ts.length?'Bu dönemin tüm görevleri tamam. Allah kabul etsin.':'Bu dönem için görev yok.')+'</p></section>';
@@ -1551,7 +1663,7 @@ function viewToday(){
   const u=ME,d=sod(new Date()),k=docKey('d',d); state.view=u;
   const c=comp(u,'d',d),cw=comp(u,'w',d),cm=comp(u,'m',d),n=streak(u);
   let h='<section class="hero"><div class="sum">'+starHTML(true).replace('class="star"','class="star" id="sumStar"')+'<div><p class="sum-who">'+esc(greet())+(myName()?', '+esc(myName()):'')+'</p><p class="sum-main num">'+(c.total?c.done+' / '+c.total+' görev tamam':'Bugün için görev yok')+'</p><p class="sum-sub'+(n?' streak':'')+'">'+(n?'Tam gün serisi: '+n+' gün':'Bugünü tamamla, seri başlasın')+'</p></div></div>'+
-    '<div class="stats"><button class="stat" data-goper="w"><b>'+pctS(pctOr(cw))+'</b><span>bu hafta</span></button><button class="stat" data-goper="m"><b>'+pctS(pctOr(cm))+'</b><span>bu ay</span></button><button class="stat" data-goper="d"><b>'+(c.total-c.done)+'</b><span>kalan bugün</span></button></div></section>';
+    '<div class="stats"><button class="stat" data-goper="w"><b>'+pctS(pctOr(cw))+'</b><span>bu hafta</span></button><button class="stat" data-goper="m"><b>'+pctS(pctOr(cm))+'</b><span>bu ay</span></button><button class="stat" data-goper="d"><b>'+(c.total-c.done)+'</b><span>bugün kalan</span></button></div></section>';
   h+=vakitHTML(d);
   h+=mushafCardHTML();
   h+=ilimCardHTML();
@@ -1560,7 +1672,7 @@ function viewToday(){
   if(GID&&state.members.length>1){ const G=state.groups[GID];
     h+='<section class="card card-pad" style="margin-top:14px"><div class="vh"><h2 class="h2">'+esc((G&&G.name)||'Grup')+' bugün</h2><button class="linkbtn" data-goto2="aile">Ayrıntı</button></div><div class="cats" style="margin-top:8px">'+state.members.map(m=>'<span class="chip"><span class="dot" style="background:'+esc(colorOf(m.id))+'"></span>'+esc(dname(m.id))+'<span class="pc num">'+pctS(comp(m.id,'d',d).pct)+'</span></span>').join('')+'</div></section>'; }
   const tp=tipsFor(d);
-  if(tp.length) h+='<section class="card card-pad tips"><h2 class="h2">Bugün için</h2><ul>'+tp.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></li>').join('')+'</ul><p class="fine">Hicrî tarih Ümmü\'l-Kurâ takvimine göre; Diyanet takviminden bir gün farklı olabilir.</p></section>';
+  if(tp.length) h+='<section class="card card-pad tips"><h2 class="h2">Bugün için</h2><ul>'+tp.map(x=>'<li><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></li>').join('')+'</ul><p class="fine">Hicrî tarih, Diyanet\'in yayımladığı dinî günler takvimine göredir.</p></section>';
   h+=dailyHTML(d,true);
   return h;
 }
@@ -1600,8 +1712,9 @@ function tedRead(){ const t=ted.t,g=id=>$(id); if(g('tedName')) t.name=g('tedNam
 function saveTaskList(src,list){
   if(!db) return Promise.resolve();
   const clean=normTasks(list.map(x=>Object.assign({},x,{name:String(x.name||'').trim()})))||[];
-  if(src==='p') return db.collection('people').doc(ME).update({tasks:clean.map(x=>Object.assign(x,{scope:'kisi'}))});
-  return db.collection('groups').doc(GID).update({tasks:clean.map(x=>Object.assign(x,{scope:'aile'}))});
+  const own=src==='p',D=(own?state.people[ME]:state.groups[GID])||{},o={tasks:clean.map(x=>Object.assign(x,{scope:own?'kisi':'aile'}))};
+  const h=histAdd(D,own?personalTasks(ME):groupTasks(GID),clean,own?D.since:D.created); if(h) o.hist=h;
+  return db.collection(own?'people':'groups').doc(own?ME:GID).update(o);
 }
 function listOf(src){ return clone(src==='p'?personalTasks(ME):groupTasks(GID)); }
 async function tedSave(del){
@@ -1612,7 +1725,7 @@ async function tedSave(del){
   if(!ted.isNew){ const L=listOf(ted.orig),i=L.findIndex(x=>x.id===t.id); if(i>=0){ if(del||ted.src!==ted.orig){ L.splice(i,1); } else L[i]=t; ops.push([ted.orig,L]); } }
   if(!del&&(ted.isNew||ted.src!==ted.orig)){ const L=ted.src===ted.orig&&ops.length?ops[0][1]:listOf(ted.src); L.push(t); if(!(ted.src===ted.orig&&ops.length)) ops.push([ted.src,L]); }
   closeTaskEditor();
-  try{ for(const [src,L] of ops) saveTaskList(src,L).catch(e=>{ console.warn(e); toast('Kaydedilemedi.'); }); toast(del?'Görev silindi.':'Kaydedildi.'); }catch(e){ toast('Kaydedilemedi.'); }
+  saved(Promise.all(ops.map(([src,L])=>saveTaskList(src,L))),del?'Görev silindi.':'Kaydedildi.');
 }
 function moveTask(id,dir){
   const src=taskSource(id); if(!src) return; const L=listOf(src),i=L.findIndex(x=>x.id===id); if(i<0) return;
@@ -1627,7 +1740,7 @@ function heatLevel(f){ return f>=0.9999?'l4':f>=0.67?'l3':f>=0.34?'l2':f>0?'l1':
 function rangeStats(u,start,end){
   const R={tasks:{},cats:{},sum:0,n:0}; if(start>end) return R;
   const TS=tasksOf(u); for(const t of TS) R.tasks[t.id]={t,done:0,n:0,fs:0,amt:0};
-  const add=(p,d)=>{ const k=docKey(p,d); for(const t of TS){ if(t.period!==p||!activeOn(t,p==='d'?d:null)) continue; const f=frac(t,u,k,d),st=R.tasks[t.id]; st.n++; st.fs+=f; if(f>=0.9999) st.done++; st.amt+=amount(t,u,k); R.sum+=f; R.n++; const c=R.cats[t.cat]||(R.cats[t.cat]={s:0,n:0}); c.s+=f; c.n++; } };
+  const add=(p,d)=>{ const k=docKey(p,d); for(const t of tasksOn(u,p,d)){ const f=frac(t,u,k,d),st=R.tasks[t.id]||(R.tasks[t.id]={t,done:0,n:0,fs:0,amt:0}); st.n++; st.fs+=f; if(f>=0.9999) st.done++; st.amt+=amount(t,u,k); R.sum+=f; R.n++; const c=R.cats[t.cat]||(R.cats[t.cat]={s:0,n:0}); c.s+=f; c.n++; } };
   for(let d=new Date(start);d<=end;d=addDays(d,1)) add('d',d);
   for(let w=sow(start);w<=end;w=addDays(w,7)) add('w',w);
   for(let m=som(start);m<=end;m=new Date(m.getFullYear(),m.getMonth()+1,1)) add('m',m);
@@ -1656,7 +1769,7 @@ function viewDurum(){
   const qt=tasksOf(u).filter(t=>isQuranTask(t)); let pages=0; for(const t of qt){ const x=R.tasks[t.id]; if(x) pages+=x.amt; }
   if(qt.length||own){ const lp=own&&lsGet('vird:mp')?mushafLast():0;
     h+='<section class="card card-pad" style="margin-top:14px"><div class="vh"><h2 class="h2 qh">'+QURANIC+'Kur\'an-ı Kerim</h2>'+(own?'<button class="btn" data-mushafgo>Oku</button>':'')+'</div><div class="stats">'+
-      '<div class="stat"><b>'+NF.format(pages)+'</b><span>sayfa, bu ay</span></div>'+(own?'<div class="stat"><b>'+(lp?lp+'.':'–')+'</b><span>kaldığın sayfa</span></div><div class="stat"><b>%'+(lp?Math.round((lp-1)/MP_N*100):0)+'</b><span>hatim</span></div>':'')+'</div></section>'; }
+      '<div class="stat"><b>'+NF.format(pages)+'</b><span>sayfa, bu ay</span></div>'+(own?'<div class="stat"><b>'+(lp?(lp>1?pgNo(lp)+'.':'Fâtiha'):'–')+'</b><span>kaldığın sayfa</span></div><div class="stat"><b>%'+(lp?Math.round((lp-1)/MP_N*100):0)+'</b><span>hatim</span></div>':'')+'</div></section>'; }
   // İlim
   const il=((state.people[u]||{}).ilim)||{},all=ILIMLER.reduce((n,x)=>n+x.dersler.length,0),dn=ILIMLER.reduce((n,x)=>n+x.dersler.filter(d=>il[d.id]).length,0);
   h+='<section class="card card-pad" style="margin-top:14px"><div class="vh"><h2 class="h2">İlim</h2>'+(own?'<button class="btn" data-ilimgo>Derslere git</button>':'')+'</div><p class="small muted" style="margin:6px 0 10px">'+dn+' / '+all+' ders tamamlandı</p><div class="cats">'+ILIMLER.map(x=>{ const n=x.dersler.filter(d=>il[d.id]).length; return '<span class="chip" style="--rc:var(--c-'+x.cat+')">'+esc(x.ad)+' <span class="pc num">'+n+'/'+x.dersler.length+'</span></span>'; }).join('')+'</div></section>';
@@ -1750,10 +1863,10 @@ function viewAile(){
 function render(){
   if((cs||rd||(typeof mp!=='undefined'&&mp.on)||(typeof kb!=='undefined'&&kb.on)||(typeof dz!=='undefined'&&dz.on))&&state.joined){ if(cs) renderCounter(); state.dirty=true; return; }
   state.dirty=false;
-  for(const k in yCache) delete yCache[k];
+  { const ys=dver+'|'+iso(new Date())+'|'+(timer?Math.floor(Date.now()/60000):''); if(ys!==yStamp){ yStamp=ys; for(const k in yCache) delete yCache[k]; } }
   const fe=document.activeElement; let fsel=null;
   if(fe&&fe!==document.body&&$('view').contains(fe)){ const li=fe.closest('li.task'); if(li) fsel='li.task[data-id="'+li.dataset.id+'"]'+(li.dataset.ei?'[data-ei="'+li.dataset.ei+'"]':'')+' '+(fe.dataset.act?'[data-act="'+fe.dataset.act+'"]':'button'); else if(fe.dataset.filter) fsel='[data-filter="'+fe.dataset.filter+'"]'; else if(fe.dataset.nav) fsel='[data-nav="'+fe.dataset.nav+'"]'; else if(fe.dataset.ap) fsel='[data-ap="'+fe.dataset.ap+'"]'; }
-  const now=new Date(); $('gdate').textContent=fFull.format(now); let hj=''; if(fHijri){ try{ const ps=fHijri.formatToParts(now),g=t=>(ps.find(x=>x.type===t)||{}).value||''; hj='Hicrî: '+(+g('day')||g('day'))+' '+g('month')+' '+String(g('year')).replace(/\D+$/,''); }catch(e){} } $('hdate').textContent=hj;
+  const now=new Date(); $('gdate').textContent=fFull.format(now); const hc=hijri(now),hj=hc?'Hicrî: '+hc.day+' '+HIC_AY[hc.month-1]+' '+hc.year:''; $('hdate').textContent=hj;
   $('btnSettings').hidden=!state.joined;
   document.querySelector('.tabbar').hidden=!state.joined;
   if(!state.joined){ renderJoin(); renderPeople(); $('view').innerHTML=''; return; }
@@ -1962,11 +2075,19 @@ function mpZoomApply(){ const b=$('mpBody'); if(b) b.style.setProperty('--mpz',m
   b.addEventListener('touchend',end,{passive:true}); b.addEventListener('touchcancel',end,{passive:true});
 })();
 
+/* Kaydırarak sayfa çevirme: mushaf sağdan sola ilerler, sayfayı sağa çekince sonraki sayfa gelir. Yakınlaştırılmışken kapalıdır. */
+(function(){
+  const b=$('mpBody'); if(!b) return; let t0=null;
+  b.addEventListener('touchstart',e=>{ t0=e.touches.length===1&&mpZ<=1.02?{x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}:null; },{passive:true});
+  b.addEventListener('touchmove',e=>{ if(e.touches.length>1) t0=null; },{passive:true});
+  b.addEventListener('touchend',e=>{ const s0=t0; t0=null; if(!s0||!MMAP||!e.changedTouches.length) return; const dx=e.changedTouches[0].clientX-s0.x,dy=e.changedTouches[0].clientY-s0.y;
+    if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-s0.t>700) return; const n=mp.page+(dx>0?1:-1); if(n>=1&&n<=MP_N){ mpGo(n); const pg=$('mpPg')||$('mpLoad'); if(pg&&pg.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches) b.animate([{opacity:.3,transform:'translateX('+(dx>0?-24:24)+'px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'}); } },{passive:true});
+})();
 function mushafLast(){ return Math.max(1,Math.min(MP_N,+lsGet('vird:mp')||1)); }
 function mushafCardHTML(){
   const ts=tasksOf(ME).filter(t=>t.period==='d'&&isQuranTask(t)); if(!ts.length&&!lsGet('vird:mp')) return '';
   const p=mushafLast(),pct=Math.round((p-1)/MP_N*100);
-  return '<section class="card card-pad mcard2"><div class="vh"><h2 class="h2 qh">'+QURANIC+'Kur\'an-ı Kerim</h2><button class="btn plus" data-mushafgo>'+(lsGet('vird:mp')?'Devam et':'Okumaya başla')+'</button></div><p class="small muted" style="margin:6px 0 8px">'+(lsGet('vird:mp')?'Kaldığın yer: '+p+'. sayfa. Hatimde %'+pct:'Diyanet mushafı ve meali; okudukça sayfa görevine kendiliğinden eklenir.')+'</p><span class="mbar" style="--p:'+(pct/100).toFixed(3)+'"></span></section>';
+  return '<section class="card card-pad mcard2"><div class="vh"><h2 class="h2 qh">'+QURANIC+'Kur\'an-ı Kerim</h2><button class="btn plus" data-mushafgo>'+(lsGet('vird:mp')?'Devam et':'Okumaya başla')+'</button></div><p class="small muted" style="margin:6px 0 8px">'+(lsGet('vird:mp')?'Kaldığın yer: '+pgLab(p)+'. Hatimde %'+pct:'Diyanet mushafı ve meali; okudukça sayfa görevine kendiliğinden eklenir.')+'</p><span class="mbar" style="--p:'+(pct/100).toFixed(3)+'"></span></section>';
 }
 async function openMushaf(tid,sure){
   const mi=document.querySelector('#mushaf .mp-ic'); if(mi&&!mi.firstChild) mi.innerHTML=QURANIC;
@@ -1982,13 +2103,15 @@ async function openMushaf(tid,sure){
 }
 function closeMushaf(){ mp.on=false; mp.keep=false; if(mp.dl) mp.dl.stop=true; $('mushaf').hidden=true; document.body.style.overflow=rd?'hidden':''; render(); if(rd) renderReader(); }
 function mpTask(){ return mp.tid?tasksOf(ME).find(x=>x.id===mp.tid):null; }
+// Basılı mushafta Fâtiha sayfası numarasızdır; sayfa numaraları Bakara'dan başlar (dosya 076 = basılı 75).
+const pgNo=n=>n-1,pgLab=n=>n<=1?'Fâtiha sayfası':pgNo(n)+'. sayfa';
 const cuzOf=n=>{ let c=1; MMAP.cuz.forEach((p,i)=>{ if(n>=p) c=i+1; }); return c; };
 function pageAyahs(n){ const [s1,a1,s2,a2]=MMAP.pages[n-1],L=[]; for(let s=s1;s<=s2;s++){ const from=s===s1?a1:1,to=s===s2?a2:MMAP.cnt[s-1]; for(let a=from;a<=to;a++) L.push([s,a]); } return L; }
 function renderMushaf(top){
   if(!MMAP||!mp.on) return; const n=mp.page,[s1,,s2]=MMAP.pages[n-1];
   // sayfada başlayan sûreler de başlıkta görünsün
   const ss=[]; for(let s=s1;s<=s2;s++) ss.push(s); MMAP.sure.forEach((p,i)=>{ if(p===n&&!ss.includes(i+1)) ss.push(i+1); });
-  $('mpTitle').textContent=ss.sort((a,b)=>a-b).map(s=>SURELER[s-1]).join(', ')+' sûresi'; $('mpSub').textContent=n+'. sayfa, '+cuzOf(n)+'. cüz';
+  $('mpTitle').textContent=ss.sort((a,b)=>a-b).map(s=>SURELER[s-1]).join(', ')+' sûresi'; $('mpSub').textContent=pgLab(n)+', '+cuzOf(n)+'. cüz';
   $('mpMeal').setAttribute('aria-pressed',String(mp.meal));
   let tr='';
   if(mp.meal){ const seen=new Set(); let lastS=0;
@@ -1996,20 +2119,22 @@ function renderMushaf(top){
       tr+='<p class="mp-tr"><b>'+(s!==lastS?esc(SURELER[s-1])+' ':'')+g[1].join(', ')+'.</b> '+esc(g[2])+'</p>'; lastS=s; } }
   const t=mpTask(),k=docKey('d',sod(new Date())),v=t?Math.floor(val(t,ME,k)):0;
   const doneKey='vird:mpd:'+iso(new Date())+':'+(mp.tid||''),doneSet=new Set(String(lsGet(doneKey)||'').split(',').filter(Boolean));
-  $('mpBody').innerHTML=(lsGet('vird:mpz')?'':'<p class="mp-zh">Yazıyı büyütmek için iki parmağınla yakınlaştır.</p>')+
-    '<div class="mp-load" id="mpLoad">Sayfa yükleniyor…</div><div class="mp-pg" id="mpPg" hidden><img class="mp-img" id="mpImg" alt="Kur\'an-ı Kerim, '+n+'. sayfa" decoding="async"></div>'+
+  $('mpBody').innerHTML=(lsGet('vird:mpz')?'':'<p class="mp-zh">Sonraki sayfa için sağa kaydır. Yazıyı büyütmek için iki parmağınla yakınlaştır.</p>')+
+    '<div class="mp-load" id="mpLoad">Sayfa yükleniyor…</div><div class="mp-pg" id="mpPg" hidden><img class="mp-img" id="mpImg" alt="Kur\'an-ı Kerim, '+pgLab(n)+'" decoding="async"></div>'+
     (mp.meal?'<div class="mp-meal"><h3>Meal</h3>'+tr+'<p class="zc-src">Mushaf ve meal: Diyanet İşleri Başkanlığı.</p></div>':'');
-  $('mpCount').textContent=t?(t.name+': bugün '+v+' / '+t.target+' sayfa'+(doneSet.has(String(n))?', bu sayfa sayıldı':'')):'Sayfa görevin yok; okuman sayılmaz.';
+  $('mpCount').textContent=t?(t.name+': bugün '+v+' / '+t.target+' sayfa'+(doneSet.has(String(n))?', bu sayfa sayıldı':'')):'Günlük Kur\'an görevin yok; okuduğun sayfalar göreve eklenmez.';
   $('mpRead').textContent=doneSet.has(String(n))?'Sonraki sayfa':'Okudum, sonraki sayfa';
+  const im0=mpImgs.has(n); $('mpRead').disabled=!im0; // sayfa görünmeden "Okudum" denemez
   $('mpPrev').disabled=n<=1; $('mpNext').disabled=n>=MP_N;
   if(top){ $('mpBody').scrollTop=0; }
   const fail=()=>{ const l=$('mpLoad'); if(l&&mp.page===n) l.innerHTML='Sayfa indirilemedi. İnternet bağlantını kontrol et; her sayfa bir kez indirilip telefonda saklanır.<br><button class="btn plus" data-mp="retry2" style="margin-top:10px">Tekrar dene</button>'; };
-  mpImage(n).then(u=>{ if(!mp.on||mp.page!==n) return; const im=$('mpImg'); if(!im) return; im.onload=()=>{ const l=$('mpLoad'); if(l) l.remove(); const pg=$('mpPg'); if(pg) pg.hidden=false; const b=$('mpBody'); if(b&&top!==false) b.scrollLeft=b.scrollWidth; }; im.onerror=fail; im.src=u; })
+  mpImage(n).then(u=>{ if(!mp.on||mp.page!==n) return; const im=$('mpImg'); if(!im) return; im.onload=()=>{ $('mpRead').disabled=false; const l=$('mpLoad'); if(l) l.remove(); const pg=$('mpPg'); if(pg) pg.hidden=false; const b=$('mpBody'); if(b&&top!==false) b.scrollLeft=b.scrollWidth; }; im.onerror=fail; im.src=u; })
     .catch(()=>{ const l=$('mpLoad'); if(l&&mp.page===n) l.innerHTML='Sayfa indirilemedi. İnternet bağlantını kontrol et; her sayfa bir kez indirilip telefonda saklanır.<br><button class="btn plus" data-mp="retry2" style="margin-top:10px">Tekrar dene</button>'; });
   for(const m of [n+1,n-1]) if(m>=1&&m<=MP_N) mpImage(m).catch(()=>{});
 }
 function mpGo(p){ mp.page=Math.max(1,Math.min(MP_N,p)); if(!mp.keep){ lsSet('vird:mp',String(mp.page)); if(mp.tid) lsSet('vird:mp:'+mp.tid,String(mp.page)); } renderMushaf(true); }
 function mpRead(){
+  if($('mpRead').disabled) return;
   const t=mpTask(),doneKey='vird:mpd:'+iso(new Date())+':'+(mp.tid||''),doneSet=new Set(String(lsGet(doneKey)||'').split(',').filter(Boolean));
   if(t&&!doneSet.has(String(mp.page))){
     const k=docKey('d',sod(new Date())),v=Math.floor(val(t,ME,k));
@@ -2019,7 +2144,7 @@ function mpRead(){
   if(mp.page<MP_N) mpGo(mp.page+1); else { renderMushaf(); toast('Hatim tamam. Allah kabul etsin.'); }
 }
 function mpJumpHTML(){
-  return '<div class="mp-jump"><label class="fl" style="margin:0">Sûre<select id="mpSure">'+SURELER.map((x,i)=>'<option value="'+MMAP.sure[i]+'">'+(i+1)+'. '+esc(x)+'</option>').join('')+'</select></label><label class="fl" style="margin:0">Sayfa<input type="number" id="mpPageIn" min="1" max="'+MP_N+'" inputmode="numeric" value="'+mp.page+'"></label><label class="fl" style="margin:0">Cüz<select id="mpJuz">'+MMAP.cuz.map((p,i)=>'<option value="'+p+'">'+(i+1)+'. cüz</option>').join('')+'</select></label><div class="ed-row" style="margin-top:10px"><button class="btn ghost" data-mp="jx">Vazgeç</button><button class="btn plus" data-mp="jgo">Git</button></div>'+
+  return '<div class="mp-jump"><label class="fl" style="margin:0">Sûre<select id="mpSure">'+SURELER.map((x,i)=>'<option value="'+MMAP.sure[i]+'">'+(i+1)+'. '+esc(x)+'</option>').join('')+'</select></label><label class="fl" style="margin:0">Sayfa<input type="number" id="mpPageIn" min="0" max="'+pgNo(MP_N)+'" inputmode="numeric" value="'+pgNo(mp.page)+'"></label><label class="fl" style="margin:0">Cüz<select id="mpJuz">'+MMAP.cuz.map((p,i)=>'<option value="'+p+'">'+(i+1)+'. cüz</option>').join('')+'</select></label><div class="ed-row" style="margin-top:10px"><button class="btn ghost" data-mp="jx">Vazgeç</button><button class="btn plus" data-mp="jgo">Git</button></div>'+
     '<p class="small muted" style="margin:12px 0 4px" id="mpDlInfo">İnternetsiz okumak için bütün sayfaları bir kez indirebilirsin (yaklaşık 78 MB, Wi-Fi önerilir).</p><button class="btn" data-mp="dl" id="mpDlBtn">Bütün mushafı indir</button></div>';
 }
 async function mpDownloadAll(){
@@ -2045,15 +2170,15 @@ $('mushaf').addEventListener('click',e=>{
   else if(a==='read') mpRead();
   else if(a==='jump'){ if(!MMAP) return; const j=$('mpJumpBox'); if(!j.hidden){ j.hidden=true; return; } j.innerHTML=mpJumpHTML(); j.hidden=false; if(lsGet('vird:mpall')){ const i=$('mpDlInfo'); if(i) i.textContent='Bütün mushaf telefonda.'; } }
   else if(a==='jx') $('mpJumpBox').hidden=true;
-  else if(a==='jgo'){ const n=parseInt($('mpPageIn').value,10); $('mpJumpBox').hidden=true; if(n>=1&&n<=MP_N) mpGo(n); }
+  else if(a==='jgo'){ const n=parseInt($('mpPageIn').value,10)+1; if(!(n>=1&&n<=MP_N)){ toast('1 ile '+pgNo(MP_N)+' arasında bir sayfa yaz.'); return; } $('mpJumpBox').hidden=true; if(n>=1&&n<=MP_N) mpGo(n); }
   else if(a==='dl') mpDownloadAll();
 });
 $('mushaf').addEventListener('change',e=>{
-  if(e.target.id==='mpSure'||e.target.id==='mpJuz'){ $('mpPageIn').value=e.target.value; }
+  if(e.target.id==='mpSure'||e.target.id==='mpJuz'){ $('mpPageIn').value=pgNo(+e.target.value); }
 });
 // eski metin tabanlı mushaf verisini temizle
 try{ if(!lsGet('vird:qdbdel')){ indexedDB.deleteDatabase('vird-quran'); lsSet('vird:qdbdel','1'); } }catch(e){}
-setTimeout(()=>{ quranData().catch(()=>{}); },1500);
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{ if(!lsGet('vird:me')) return; quranData().catch(()=>{}); },{timeout:6000}); // açılış animasyonunu takıltmasın
 
 /* okuma ekranı: sabah/akşam zikirleri ve dualar */
 const qMem={};
@@ -2063,7 +2188,7 @@ const arNum=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
 /* eski internet âyet servisi (qCached/qLoad) kaldırıldı; âyetler uygulamadaki Diyanet verisinden gelir */
 let rd=null;
 function openReader(tid){
-  const t=tasksOf(state.view).find(x=>x.id===tid); if(!t||!canEditTask(t)) return;
+  const t=tasksAt(state.view,'d',state.cursor).find(x=>x.id===tid); if(!t||!canEditTask(t)) return;
   rd={tid,u:state.view,k:docKey(period(),state.cursor),d:state.cursor};
   $('reader').hidden=false; document.body.style.overflow='hidden'; $('rdBody').scrollTop=0; renderReader(); $('reader').focus({preventScroll:true});
   const it=listItems(t,rd.d),first=it.findIndex(x=>val(t,rd.u,rd.k,'z_'+x.id)<x.rep);
@@ -2084,21 +2209,21 @@ function zCard(t,x,i){
     (done?'<span class="zc-ok2">'+CHECK+' '+(x.btn&&x.btn!=='Okudum'?'Yapıldı':'Okundu')+'</span>':'<button class="btn plus zc-btn" data-rd="inc">'+(x.rep>1?'Okudum '+v+'/'+x.rep:(x.btn||'Okudum'))+'</button>')+'</div></article>';
 }
 function renderReader(){
-  if(!rd) return; const t=tasksOf(rd.u).find(x=>x.id===rd.tid); if(!t){ closeReader(); return; }
+  if(!rd) return; const t=tasksAt(rd.u,'d',rd.d).find(x=>x.id===rd.tid); if(!t){ closeReader(); return; }
   const it=listItems(t,rd.d),[n,m]=listDone(t,rd.u,rd.k,rd.d);
   $('rdTitle').textContent=t.name; $('rdProg').textContent=n+' / '+m+' '+listWord(t)+(n>=m?', tamamlandı':'');
   $('rdBar').style.setProperty('--p',(m?n/m:0).toFixed(3));
   const note=t.kind==='sabah'?'Sabah zikirleri sabah namazından sonra, gün ağarırken okunur.':t.kind==='aksam'?'Akşam zikirleri ikindiden sonra ya da akşam okunur.':t.kind==='cuma'?'Cuma gecesi perşembe akşamı başlar. Kehf sûresi ve salavat perşembe akşamından itibaren, diğer sünnetler cuma günü yapılır; işaretlerin iki günde de görünür.':'Bugün için Peygamberimizin dualarından '+DUA_N+' tanesi. Her gün farklı dualar gelir.';
   const b=$('rdBody'),st=b.scrollTop;
   setTimeout(()=>hydrateAyahs($('rdBody')),0);
-  b.innerHTML='<p class="rd-note">'+esc(note)+' '+(t.kind==='cuma'?'Yaptıkça alttaki düğmeyle işaretle.':'Metinlere dokunarak değil, alttaki düğmeyle ilerlersin.')+'</p>'+it.map((x,i)=>zCard(t,x,i)).join('')+(n>=m?'<div class="rd-end"><p>Allah kabul etsin.</p><button class="btn plus" data-rd="close">Kapat</button></div>':'');
+  b.innerHTML='<p class="rd-note">'+esc(note)+' '+(t.kind==='cuma'?'Yaptıkça alttaki düğmeyle işaretle.':'Her okuyuşta alttaki düğmeye bas.')+'</p>'+it.map((x,i)=>zCard(t,x,i)).join('')+(n>=m?'<div class="rd-end"><p>Allah kabul etsin.</p><button class="btn plus" data-rd="close">Kapat</button></div>':'');
   b.scrollTop=st;
 }
 $('rdBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-rd]'); if(!b||!rd) return; const a=b.dataset.rd;
   if(a==='close'){ closeReader(); return; }
   if(a==='kehf'){ openMushaf(null,18); return; }
-  const card=b.closest('.zcard'); if(!card) return; const t=tasksOf(rd.u).find(x=>x.id===rd.tid); if(!t) return;
+  const card=b.closest('.zcard'); if(!card) return; const t=tasksAt(rd.u,'d',rd.d).find(x=>x.id===rd.tid); if(!t) return;
   const it=listItems(t,rd.d),i=+card.dataset.zi,x=it[i],f='z_'+x.id,v=Math.floor(val(t,rd.u,rd.k,f));
   if(a==='inc'){ const nv=Math.min(x.rep,v+1); setVal(t,rd.u,rd.k,f,nv);
     if(nv>=x.rep){ buzz([20,40,20]); renderReader(); const nx=it.findIndex((y,j)=>j>i&&val(t,rd.u,rd.k,'z_'+y.id)<y.rep); const c=nx>=0&&$('rdBody').querySelector('[data-zi="'+nx+'"]'); if(c) setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'start'}),120); }
@@ -2134,13 +2259,14 @@ function kbDraw(){
   const diff=Math.abs(((kb.q-kb.sm+540)%360)-180),al=diff<=4;
   $('kible').classList.toggle('aligned',al);
   if(al&&!kb.aligned) buzz(40); kb.aligned=al;
-  msg.textContent=al?'Kıble yönündesin.':(kb.acc<2?'Pusula hassasiyeti düşük: telefonu havada birkaç kez 8 çizerek ayarla.':'Telefonu düz tut ve Kâbe işareti üstteki çizgiye gelene kadar dön.');
+  const zayif=kb.acc<2; msg.classList.toggle('kb-uyari',zayif);
+  msg.textContent=zayif&&al?'Kıble yönü bu görünüyor ama pusula hassasiyeti düşük: telefonu 8 çizerek ayarlayıp tekrar bak.':al?'Kıble yönündesin.':(zayif?'Pusula hassasiyeti düşük: telefonu havada birkaç kez 8 çizerek ayarla.':'Telefonu düz tut ve Kâbe işareti üstteki çizgiye gelene kadar dön.');
 }
 async function openKible(){
   const tk=document.querySelector('#kible .kb-ticks'); if(tk&&!tk.childNodes.length){ let g=''; for(let i=0;i<72;i++){ const a2=i*5*Math.PI/180,l=i%18===0?12:i%2===0?7:4,r1=92,r2=92-l; g+='<line x1="'+(100+r1*Math.sin(a2)).toFixed(1)+'" y1="'+(100-r1*Math.cos(a2)).toFixed(1)+'" x2="'+(100+r2*Math.sin(a2)).toFixed(1)+'" y2="'+(100-r2*Math.cos(a2)).toFixed(1)+'"/>'; } tk.innerHTML=g; }
   $('kible').hidden=false; document.body.style.overflow='hidden'; kb.on=true; kb.sm=null; kb.got=false; kb.aligned=false; kb.q=null;
   const km=document.querySelector('#kbMark .kb-kaaba'); if(km&&!km.firstChild) km.innerHTML=KAABAIC;
-  $('kbLoc').textContent=VK.il?vkLabel():''; $('kbInfo').textContent=''; $('kbMsg').textContent='';
+  $('kbLoc').textContent=VK.il?vkLabel():''; $('kbInfo').textContent=''; $('kbMsg').textContent=''; $('kbMsg').classList.remove('kb-uyari'); kb.acc=3;
   $('kbNeed').hidden=!!VK.il; $('kbWrap').hidden=!VK.il;
   if(!VK.il) return;
   $('kbMsg').textContent='';
@@ -2152,12 +2278,10 @@ async function openKible(){
   let native=false; const CP=compassPlugin();
   kb.n=0; kb.err=''; kb.src='tarayıcı';
   if(CP){ try{ const c2=await kibleKoord(); kb.lh=await CP.addListener('heading',d=>kbHeading(+d.heading,d.accuracy)); const r=await CP.start({lat:c2.lat,lng:c2.lng}); kb.src=r&&r.mode==='dondurme'?'telefonun dönüş sensörü':r&&r.mode==='manyetik'?'telefonun manyetik pusulası':'sensör bulunamadı'; if(r&&r.available) native=true; else if(kb.lh){ kb.lh.remove(); kb.lh=null; } }catch(e){ console.warn('pusula',e); kb.err=String((e&&e.message)||e).slice(0,80); } }
-  kbDiag();
   if(!kb.on){ if(native) closeKible(); return; }
   if(!native){ window.addEventListener('deviceorientationabsolute',kbOrient,true); window.addEventListener('deviceorientation',kbOrient,true); }
-  clearTimeout(kb.timer); kb.timer=setTimeout(()=>{ if(kb.on&&!kb.got) $('kbMsg').textContent='Telefonunda pusula bulunamadı. Kıble, kuzeyden saat yönünde '+Math.round(kb.q)+'° yönündedir; bir pusula ya da güneşin yönüyle bulabilirsin.'; },2500);
+  clearTimeout(kb.timer); kb.timer=setTimeout(()=>{ if(!kb.on||kb.got) return; $('kbMsg').classList.add('kb-uyari'); $('kbMsg').textContent='Telefonunda pusula bulunamadı. Kıble, kuzeyden saat yönünde '+Math.round(kb.q)+'° yönündedir; bir pusula ya da güneşin yönüyle bulabilirsin.'; },2500);
 }
-function kbDiag(){ const el=$('kbDiag'); if(!el||!kb.on) return; el.textContent='Sensör: '+kb.src+', okuma: '+kb.n+(kb.err?', hata: '+kb.err:'')+', sürüm 1.0.'+(BUILD||0); setTimeout(kbDiag,1000); }
 function closeKible(){ kb.on=false; clearTimeout(kb.timer); setTimeout(render,0); try{ if(kb.lh){ kb.lh.remove(); kb.lh=null; } const CP=compassPlugin(); if(CP) CP.stop().catch(()=>{}); }catch(e){} window.removeEventListener('deviceorientationabsolute',kbOrient,true); window.removeEventListener('deviceorientation',kbOrient,true); $('kible').hidden=true; document.body.style.overflow=''; }
 $('kbClose').addEventListener('click',closeKible);
 $('kbSet').addEventListener('click',()=>{ closeKible(); openSettings('vakit'); });
@@ -2182,7 +2306,7 @@ setInterval(()=>{
   if(!timer||!tasksReady(timer.u)) return; const t=tasksOf(timer.u).find(x=>x.id===timer.tid); if(!t){ timer=null; saveTimer(); return; }
   if(timerVal()>=tgt(t)){ commitTimer(false); buzz([30,60,30]); toast(t.name+' tamamlandı.'); render(); if(cs) bloom(); return; }
   const li=$('view').querySelector('li.task[data-id="'+t.id+'"]');
-  if(li&&(state.view===timer.u||timer.owner==='aile')&&docKey(period(),state.cursor)===timer.k){ li.querySelector('.t-val').textContent=valText(t,timer.u,timer.k); const f=frac(t,timer.u,timer.k,state.cursor),rf=li.querySelector('.rf'),rb=li.querySelector('.ring b'); if(rf) rf.setAttribute('stroke-dashoffset',(100.53*(1-f)).toFixed(2)); if(rb) rb.textContent=Math.round(f*100); }
+  if(li&&(state.view===timer.u||timer.owner==='aile')&&docKey(period(),state.cursor)===timer.k){ li.querySelector('.t-val').textContent=valText(t,timer.u,timer.k); const f=frac(t,timer.u,timer.k,state.cursor),rf=li.querySelector('.rf'),rb=li.querySelector('.ring b'); if(rf) rf.setAttribute('stroke-dashoffset',(100.53*(1-f)).toFixed(2)); if(rb) rb.textContent=pct100(f); }
   if(cs&&cs.tid===t.id) renderCounter();
 },1000);
 let lastToday=iso(new Date());
@@ -2237,7 +2361,7 @@ $('zBottom').addEventListener('click',e=>{
   else if(a==='m5') set(I.v-300);
   else if(a==='p5'){ set(I.v+300); if(I.v+300>=I.T){ buzz([30,60,30]); bloom(); } }
   else if(a==='tg'){ if(I.run) stopTimer(); else startTimer(I.t,cs.u,cs.k); }
-  else if(a==='reset') armConfirm(b,'Emin misin?',()=>set(0));
+  else if(a==='reset') armConfirm(b,'Sayaç sıfırlansın mı?','','Sıfırla',()=>set(0));
   else if(a==='add'){ const v=Math.min(I.T,Math.floor(I.v)+(+b.dataset.n)); set(v); if(v>=I.T){ buzz([30,60,30]); bloom(); } else buzz(12); }
   else if(a==='manual'){ csManual=!csManual; csSig=''; renderCounter(); }
   else if(a==='setm'){ const raw=parseInt($('zIn').value,10); if(isNaN(raw)||raw<0){ toast('Geçerli bir sayı yaz.'); return; } const v=I.dk?raw*60:raw; csManual=false; csSig=''; set(v); if(Math.min(v,I.T)>=I.T){ buzz([30,60,30]); bloom(); } }
@@ -2251,16 +2375,21 @@ for(const ev of ['pointerup','pointercancel','pointerleave']) $('view').addEvent
 $('view').addEventListener('pointermove',e=>{ if(lpXY&&Math.hypot(e.clientX-lpXY[0],e.clientY-lpXY[1])>10) clearTimeout(lpT); });
 $('view').addEventListener('click',e=>{ if(lpDone){ lpDone=false; e.stopPropagation(); e.preventDefault(); } },true);
 $('view').addEventListener('contextmenu',e=>{ if(e.target.closest('li.task')) e.preventDefault(); });
-$('ted').addEventListener('click',e=>{ const s2=e.target.closest('[data-tsrc]'); if(s2){ tedRead(); ted.src=s2.dataset.tsrc; renderTaskEditor(); return; } const b=e.target.closest('[data-tact]'); if(!b) return; const a=b.dataset.tact; if(a==='cancel') closeTaskEditor(); else if(a==='save') tedSave(false); else if(a==='del') armConfirm(b,'Emin misin?',()=>tedSave(true)); });
+$('ted').addEventListener('click',e=>{ const s2=e.target.closest('[data-tsrc]'); if(s2){ tedRead(); ted.src=s2.dataset.tsrc; renderTaskEditor(); return; } const b=e.target.closest('[data-tact]'); if(!b) return; const a=b.dataset.tact; if(a==='cancel') closeTaskEditor(); else if(a==='save') tedSave(false); else if(a==='del') armConfirm(b,'Bu görev silinsin mi?','Geçmiş günlerdeki işaretlerin durur.','Sil',()=>tedSave(true)); });
 $('tedBg').addEventListener('click',closeTaskEditor);
-function armConfirm(btn,label,fn){
-  if(btn.dataset.armed==='1'){ clearTimeout(btn._t); btn.dataset.armed=''; btn.textContent=btn.dataset.orig; fn(); return; }
-  btn.dataset.orig=btn.textContent; btn.dataset.armed='1'; btn.textContent=label; btn._t=setTimeout(()=>{ btn.dataset.armed=''; btn.textContent=btn.dataset.orig; },3000);
+let onayFn=null;
+function onayKapat(){ onayFn=null; const x=$('onay'); if(x) x.remove(); }
+function armConfirm(btn,q,p,ok,fn){
+  onayKapat(); onayFn=fn; const x=document.createElement('div'); x.id='onay'; x.className='onay-bg';
+  x.innerHTML='<div class="onay" role="alertdialog" aria-modal="true" aria-labelledby="onayT" style="display:block"><h2 id="onayT">'+esc(q)+'</h2>'+(p?'<p>'+esc(p)+'</p>':'<p style="margin:0 0 10px"></p>')+'<div><button class="btn" data-onay="0">Vazgeç</button><button class="btn sil" data-onay="1">'+esc(ok)+'</button></div></div>';
+  x.addEventListener('click',e=>{ const b=e.target.closest('[data-onay]'); if(b){ const f=onayFn,y=b.dataset.onay==='1'; onayKapat(); if(y&&f) f(); } else if(e.target===x) onayKapat(); });
+  document.body.appendChild(x); x.querySelector('[data-onay="0"]').focus();
 }
 
 /* etkileşim */
 $('joinBox').addEventListener('click',async e=>{
   const name=()=>(($('joinName')||{}).value||'').trim().slice(0,30),btn=e.target.closest('button');
+  const ts=e.target.closest('[data-tasi]'); if(ts){ if(ts.dataset.tasi==='kopya') navigator.clipboard.writeText(state.tasiLink||'').then(()=>toast('Link kopyalandı. Kendine göndermeyi unutma.'),()=>toast('Kopyalanamadı; Linki tekrar gönder düğmesini kullan.')); else tasiHazirla(ts); return; }
   if(e.target.closest('#ofYes')){ acceptOffer(); return; }
   if(e.target.closest('#ofNo')){ state.offer=null; render(); return; }
   if(e.target.closest('#cOkBtn')){ if(!consentOk()) return; btn.disabled=true; db.collection('people').doc(ME).update({consent:consentRec()}).catch(e=>console.warn(e)); const P=state.people[ME]; if(P) P.consent=consentRec(); render(); return; }
@@ -2333,7 +2462,7 @@ $('view').addEventListener('click',e=>{
 let draft=null,sPrev=null;
 function openSettings(sec){
   const G=state.groups[GID];
-  draft={sec:typeof sec==='string'?sec:'',vk:clone(VK),pt:clone(personalTasks(ME)),gt:G?clone(groupTasks(GID)):null,gname:G?String(G.name||''):'',managed:state.members.filter(m=>m.managed).map(m=>({id:m.id,name:m.nick})),rem:clone(REM),myname:myName()};
+  draft={sec:typeof sec==='string'?sec:'',gid:G?GID:'',vk:clone(VK),pt:clone(personalTasks(ME)),gt:G?clone(groupTasks(GID)):null,gname:G?String(G.name||''):'',managed:state.members.filter(m=>m.managed).map(m=>({id:m.id,name:m.nick})),rem:clone(REM),myname:myName()};
   sPrev=document.activeElement; draft.base=JSON.stringify(draftSig()); renderSheet(); $('sheet').hidden=false; $('sheetBg').hidden=false; document.body.style.overflow='hidden'; $('sheet').focus({preventScroll:true});
 }
 function draftSig(){ return draft?[draft.vk,draft.pt,draft.gt,draft.gname,draft.managed,draft.rem,draft.myname]:null; }
@@ -2365,7 +2494,7 @@ function renderSheet(focusSel){
   $('sheetTitle').textContent=sec?(SECS.find(x=>x[0]===sec)||['','Ayarlar'])[1]:'Ayarlar';
   if(!sec){
     h+='<div>'+SECS.filter(x=>x[0]!=='grup'||G).map(([k,t])=>'<button class="srow" data-sec="'+k+'"><span><b>'+esc(t)+'</b><small>'+esc(secSummary(k))+'</small></span><i>›</i></button>').join('')+'</div>';
-    if(state.update) h+='<p class="ed-note">Yeni sürüm hazır: 1.0.'+state.update+'. <a href="'+esc(APK_URL)+'">İndir ve kur</a></p>';
+    if(state.update&&!state.yenikur) h+='<p class="ed-note">Yeni sürüm hazır: 1.0.'+state.update+'. <a href="'+esc(APK_URL)+'">İndir ve kur</a></p>';
   } else {
     h+='<button class="back" data-sec="">‹ Ayarlar</button>';
     if(sec==='profil'){
@@ -2386,7 +2515,7 @@ function renderSheet(focusSel){
       h+='<p class="ed-note">Vakitler, bildirim açık olmasa da Bugün ekranında görünür.</p>';
       if(v.il&&v.ilce){
         const today=sod(new Date()),b=vkKey(v)===vkKey()?vkBase(today):null,adj=v.adj||{};
-        h+='<h3>Saatleri camime göre ayarla</h3><p class="ed-note" style="margin-top:0">Mahallendeki caminin ya da Google\'ın gösterdiği bugünkü saatleri yaz; aradaki fark her güne uygulanır.</p>';
+        h+='<h3>Saatleri mahallendeki camiye göre ayarla</h3><p class="ed-note" style="margin-top:0">Mahallendeki caminin ya da Google\'ın gösterdiği bugünkü saatleri yaz; aradaki fark her güne uygulanır.</p>';
         if(!b) h+='<p class="ed-note">Önce vakitlerin yüklenmesi gerekiyor. Kaydedip bir kez Bugün ekranına dön, sonra buraya gel.</p>';
         else h+='<div class="vadj">'+VAKIT.map(([k,nm])=>{ const cur=adj[k]?shiftHM(b[k],adj[k]):b[k]; return '<label class="vadj-r"><span><b>'+nm+'</b><small>Diyanet '+b[k]+(adj[k]?', fark '+(adj[k]>0?'+':'')+adj[k]+' dk':'')+'</small></span><input type="time" data-vadj="'+k+'" value="'+cur+'"></label>'; }).join('')+'</div>'+
           (adjText(adj)?'<p><button class="btn ghost" data-act="vkadj0">Düzeltmeleri sıfırla</button></p>':'');
@@ -2442,44 +2571,41 @@ $('sheetBody').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b||!draft) return; const a=b.dataset.act,arr=b.dataset.l==='g'?draft.gt:draft.pt;
   if(a==='invite') sendInvite();
   else if(a==='link') sendInvite(b.dataset.pid);
-  else if(a==='kickp') armConfirm(b,'Gruptan çıkarılsın mı? Tekrar dokun',()=>{ const pid=b.dataset.pid; removeMember(pid).then(()=>{ toast('Üye çıkarıldı.'); if(draft) renderSheet(); }).catch(e=>{ console.warn(e); toast('Çıkarılamadı.'); }); });
+  else if(a==='kickp') armConfirm(b,'Bu üye gruptan çıkarılsın mı?','Kendi kayıtları onda kalır, grubu artık göremez.','Çıkar',()=>{ const pid=b.dataset.pid; removeMember(pid).then(()=>{ toast('Üye çıkarıldı.'); if(draft) renderSheet(); }).catch(e=>{ console.warn(e); toast('Çıkarılamadı.'); }); });
   else if(a==='perm') scheduleReminders(true).then(()=>{ if(draft) renderSheet(); });
   else if(a==='exact'){ const LN=Plug('LocalNotifications'); if(LN&&LN.changeExactNotificationSetting) LN.changeExactNotificationSetting().then(()=>scheduleReminders(false)).then(()=>{ if(draft) renderSheet(); }).catch(e=>console.warn(e)); }
   else if(a==='addt'){ arr.push({id:uid('t'),name:'',period:b.dataset.p,target:1,unit:'kez',scope:b.dataset.l==='g'?'aile':'kisi',cat:'diger'}); renderSheet('[data-l="'+b.dataset.l+'"][data-ti="'+(arr.length-1)+'"][data-f="name"]'); }
   else if(a==='delt'){ arr.splice(+b.dataset.ti,1); renderSheet(); }
-  else if(a==='reset') armConfirm(b,'Emin misin? Tekrar dokun',()=>{ draft.pt=clone(DEF_PERSONAL); renderSheet(); updateFoot(); toast('Kaydet\'e bastığında listen varsayılana döner.'); });
+  else if(a==='reset') armConfirm(b,'Görev listen ilk hâline dönsün mü?','Eklediğin ve değiştirdiğin görevler listeden kalkar. İşaretlemelerin silinmez.','Varsayılana dön',()=>{ draft.pt=clone(DEF_PERSONAL); renderSheet(); updateFoot(); toast('Kaydet\'e bastığında listen varsayılana döner.'); });
   else if(a==='vkadj0'){ draft.vk.adj={}; renderSheet(); updateFoot(); }
   else if(a==='goedit'){ closeSettings(); state.tab=state.per='d'; state.cursor=sod(new Date()); state.view=ME; state.editMode=true; savePrefs(); render(); window.scrollTo(0,0); enterAnim(); }
-  else if(a==='kick') armConfirm(b,'Emin misin?',()=>{ const m=draft.managed.splice(+b.dataset.mi,1)[0]; if(m) removeManaged(m.id).catch(()=>toast('Çıkarılamadı.')); renderSheet(); });
-  else if(a==='leave') armConfirm(b,'Gruptan ayrılsın mı? Tekrar dokun',()=>{ const g=GID; closeSettings(); leaveGroup(g).then(()=>toast('Gruptan ayrıldın.')).catch(()=>toast('Ayrılınamadı.')); });
-  else if(a==='wipe') armConfirm(b,'Kalıcı olarak silinsin mi? Tekrar dokun',()=>{ closeSettings(); deleteMyData(); });
+  else if(a==='kick') armConfirm(b,(draft.managed[+b.dataset.mi]||{}).name+' gruptan çıkarılsın mı?','Bütün kayıtları hemen ve kalıcı olarak silinir.','Çıkar ve sil',()=>{ const m=draft.managed.splice(+b.dataset.mi,1)[0]; if(m){ const B=JSON.parse(draft.base); B[4]=B[4].filter(x=>x.id!==m.id); draft.base=JSON.stringify(B); removeManaged(m.id).then(()=>toast(m.name+' çıkarıldı.')).catch(()=>toast('Çıkarılamadı.')); } renderSheet(); });
+  else if(a==='leave') armConfirm(b,'Gruptan ayrılmak istiyor musun?','Kendi kayıtların sende kalır. Geri dönmek için yeni davet gerekir.','Ayrıl',()=>{ const g=GID; closeSettings(); leaveGroup(g).then(()=>toast('Gruptan ayrıldın.')).catch(()=>toast('Ayrılınamadı.')); });
+  else if(a==='wipe') armConfirm(b,'Bütün verilerin silinsin mi?','Kayıtların, üyeliklerin ve bu telefonun bağlantısı kalıcı olarak silinir. Geri alınamaz.','Kalıcı olarak sil',()=>{ closeSettings(); deleteMyData(); });
 });
 $('sheetSave').addEventListener('click',()=>{
   if(!draft||!db) return; const d=draft; closeSettings();
   const oldKey=vkKey(); VK=Object.assign({},d.vk); vkSave();
   REM=d.rem; remSave(); scheduleReminders(false);
   if(VK.il&&VK.ilce) ensureVakitler(vkKey()!==oldKey); else if(VK.en) toast('Namaz vakitleri için il ve ilçe seç.');
-  const clean=arr=>normTasks(arr.map(t=>Object.assign({},t,{name:String(t.name).trim()})))||[];
-  const b=db.batch(); let n=0;
-  const pt=clean(d.pt).map(t=>Object.assign(t,{scope:'kisi'}));
-  if(JSON.stringify(pt)!==JSON.stringify(personalTasks(ME))){ b.update(db.collection('people').doc(ME),{tasks:pt}); n++; }
+  // Yalnızca bu ekranda gerçekten değiştirilenler yazılır; açıkken başkasının yaptığı değişiklik ezilmez.
+  const B=JSON.parse(d.base),b=db.batch(); let n=0;
+  if(JSON.stringify(d.pt)!==JSON.stringify(B[1])){
+    const pt=(normTasks(d.pt)||[]).map(t=>Object.assign(t,{scope:'kisi'})),P=state.people[ME]||{},o={tasks:pt},hs=histAdd(P,personalTasks(ME),pt,P.since); if(hs) o.hist=hs;
+    b.update(db.collection('people').doc(ME),o); n++; }
   const nm=String(d.myname||'').trim().slice(0,30);
   if(nm&&nm!==myName()){ b.update(db.collection('people').doc(ME),{name:nm}); for(const g of myGroups()) b.update(db.collection('groups').doc(g),{['names.'+ME]:nm}); n++; }
-  if(d.gt&&GID){
-    const gt=clean(d.gt).map(t=>Object.assign(t,{scope:'aile'}));
-    if(JSON.stringify(gt)!==JSON.stringify(groupTasks(GID))){ b.update(db.collection('groups').doc(GID),{tasks:gt}); n++; }
-    const gn=String(d.gname||'').trim().slice(0,40); if(gn&&gn!==String(state.groups[GID].name||'')){ b.update(db.collection('groups').doc(GID),{name:gn}); n++; }
-  }
-  for(const m of d.managed){ const o=state.people[m.id],nn=String(m.name||'').trim().slice(0,30); if(o&&nn&&nn!==o.name){ b.update(db.collection('people').doc(m.id),{name:nn}); n++; } }
-  if(n) b.commit().catch(e=>{ console.warn(e); toast('Ayarlar gönderilemedi.'); });
-  render(); toast('Kaydedildi.');
+  const gn=String(d.gname||'').trim().slice(0,40);
+  if(d.gid&&state.groups[d.gid]&&gn&&gn!==String(B[3]||'').trim()){ b.update(db.collection('groups').doc(d.gid),{name:gn}); n++; }
+  for(const m of d.managed){ const o=state.people[m.id],b0=(B[4]||[]).find(x=>x.id===m.id),nn=String(m.name||'').trim().slice(0,30); if(o&&nn&&b0&&nn!==b0.name){ b.update(db.collection('people').doc(m.id),{name:nn}); n++; } }
+  render(); if(n) saved(b.commit()); else toast('Kaydedildi.');
 });
 $('sheetCancel').addEventListener('click',closeSettings);
 $('sheetX').addEventListener('click',closeSettings);
 $('sheetBg').addEventListener('click',closeSettings);
 $('btnSettings').addEventListener('click',openSettings);
 $('zBottom').addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.id==='zIn'){ e.preventDefault(); const b=$('zBottom').querySelector('[data-z="setm"]'); if(b) b.click(); } });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if(dz.on) closeDers(); else if(mp.on) closeMushaf(); else if(kb.on) closeKible(); else if(rd) closeReader(); else if(ted) closeTaskEditor(); else if(!$('sheet').hidden) closeSettings(); else if(cs) closeCounter(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ if($('onay')) onayKapat(); else if(dz.on) closeDers(); else if(mp.on) closeMushaf(); else if(kb.on) closeKible(); else if(rd) closeReader(); else if(ted) closeTaskEditor(); else if(!$('sheet').hidden) closeSettings(); else if(cs) closeCounter(); } });
 
 init();
 })();
