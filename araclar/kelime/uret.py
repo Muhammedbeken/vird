@@ -29,9 +29,13 @@ def satirla(p):
         x0=min(s[i][0] for i in k);y0=min(s[i][1] for i in k);y1=max(s[i][1]+s[i][3] for i in k);cy=(y0+y1)/2;q=int((cy/K-TOP)//PIT);t=cy-(TOP+q*PIT)*K
         d=KIR.get((p,int(x0),int(y0)));b=(d=='B') if d and d!='?' else t<=8
         for i in k: Lq[i]=min(14,max(0,q-1 if b else q));kume[i]=tuple(k)
+    # gözle denetim: kırmızı "rabbî" altındaki uzun esreler üst satırındır
+    for i in ids:
+        if (p,int(s[i][0]),int(s[i][1])) in {(120,832,688),(390,834,474)}: Lq[i]=int((s[i][1]/K-TOP)//PIT)-1
     for i in ids:
         if i in body or i in Lq: continue
         cy=s[i][1]+s[i][3]/2;q=int((cy/K-TOP)//PIT);t=cy-(TOP+q*PIT)*K
+        if (p,int(s[i][0]),int(s[i][1])) in {(40,884,381),(65,400,467)}: Lq[i]=q-1;continue # gözle denetim: li-nebiyyin, rîhin esreleri
         Lq[i]=min(14,max(0,q if t>=21 else q-1 if t<=9 else line[i]))
     return Lq,kume
 def sayfa(p,zorla=()):
@@ -108,6 +112,11 @@ def sayfa(p,zorla=()):
             ic=[u for u,_ in o[:2] if min(s[j][0] for j in U[u-1]['c'])<=x and x+w<=max(s[j][0]+s[j][2] for j in U[u-1]['c'])]
             if ic==[o[0][0]] and o[1][1]-o[0][1]>=3: continue
         if len(o)>1 and (o[1][1]<o[0][1]*1.35 or o[1][1]-o[0][1]<5): amb.append((i,o[0][0],o[1][0],round(o[0][1],1),round(o[1][1],1)))
+    # gözle denetim: "kıf" (قف) işaretinin noktaları kendi gövdesiyle gider
+    ks={(235,1049,1195):(1034,1199),(235,1055,1194):(1034,1199),(400,762,679):(746,684),(400,769,678):(746,684),(400,872,1503):(849,1509),(400,865,1504):(849,1509)}
+    for i in list(atama):
+        g_=ks.get((p,int(s[i][0]),int(s[i][1])))
+        if g_: hd=[j for j in atama if (int(s[j][0]),int(s[j][1]))==g_];assert len(hd)==1,(p,g_);atama[i]=atama[hd[0]];rap['kif']=rap.get('kif',0)+1
     # satır altı kırmızı notlar (idgam, kasr, imale...): parçaları tek kelimede toplanamıyorsa o kelimeler ayrılmaz
     alt_=sorted({k for i,k in kume.items() if s[i][1]+s[i][3]/2-(TOP+Lq[i]*PIT)*K>78 and k[0] in atama},key=lambda k:min(s[z][0] for z in k));bag=[]
     for a_ in range(len(alt_)):
@@ -143,6 +152,15 @@ def sayfa(p,zorla=()):
                 kom=[(gb[u][0],gb[u][1]) for u in gb if u!=lab[i] and U[u-1]['q']==U[lab[i]-1]['q'] and gb[u][0]-3<=c_<=gb[u][1]+3]
                 tas.append((p,[int(v) for v in s[i]],round(float(d_),1),bool(kom)))
     rap['tas']=tas
+    bw={}
+    for q in G[p]:
+        for gi,g in enumerate(G[p][q]):
+            w=WN.get((p,q,gi))
+            for i in g[2]: bw[i]=('M',) if g[3] else w
+    mn_=np.stack([ndi.mean(im[...,k],l,np.arange(n)) for k in range(3)],1);dn={}
+    for i in range(1,n):
+        if lab[i]: dn.setdefault(int(lab[i]),[]).append((i,)+tuple(int(v) for v in s[i])+(int(mn_[i][2]-mn_[i][1]),bw.get(i),int(i in bw)))
+    rap['dn']={u:(U[u-1]['q'],U[u-1]['t'],v) for u,v in dn.items()}
     L=lab[l] # piksel -> birim
     tum=(l>0)&~np.isin(l,list(banc));rap['atanmamis']=int((tum&(L==0)).sum())
     dt,ix=ndi.distance_transform_edt(L==0,return_indices=True);V=L[ix[0],ix[1]]
@@ -179,4 +197,4 @@ if __name__=='__main__':
     else:
         from multiprocessing import Pool
         with Pool(2) as P: R=P.map(sayfa,ps,chunksize=6)
-        pickle.dump(R,open('birim.pkl','wb'));print('bitti',len(R))
+        pickle.dump(R,open(os.environ.get('CIK','birim.pkl'),'wb'));print('bitti',len(R))
