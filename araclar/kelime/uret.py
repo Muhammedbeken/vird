@@ -108,6 +108,13 @@ def sayfa(p,zorla=()):
             ic=[u for u,_ in o[:2] if min(s[j][0] for j in U[u-1]['c'])<=x and x+w<=max(s[j][0]+s[j][2] for j in U[u-1]['c'])]
             if ic==[o[0][0]] and o[1][1]-o[0][1]>=3: continue
         if len(o)>1 and (o[1][1]<o[0][1]*1.35 or o[1][1]-o[0][1]<5): amb.append((i,o[0][0],o[1][0],round(o[0][1],1),round(o[1][1],1)))
+    # satır altı kırmızı notlar (idgam, kasr, imale...): parçaları tek kelimede toplanamıyorsa o kelimeler ayrılmaz
+    alt_=sorted({k for i,k in kume.items() if s[i][1]+s[i][3]/2-(TOP+Lq[i]*PIT)*K>78 and k[0] in atama},key=lambda k:min(s[z][0] for z in k));bag=[]
+    for a_ in range(len(alt_)):
+        for b_ in range(a_+1,len(alt_)):
+            A1,B1=alt_[a_],alt_[b_];ax=max(s[z][0]+s[z][2] for z in A1);bx_=min(s[z][0] for z in B1)
+            if Lq[A1[0]]==Lq[B1[0]] and -40<bx_-ax<16 and atama[A1[0]]!=atama[B1[0]]: amb.append((A1[0],atama[A1[0]],atama[B1[0]],0,0));bag.append((p,Lq[A1[0]],int(ax),int(bx_)))
+    rap['altnot']=bag
     # belirsiz işaretler: aynı satırda komşuysa birimleri birleştir, satırlar arasıysa bildir
     par=list(range(len(U)+1))
     def f(a):
