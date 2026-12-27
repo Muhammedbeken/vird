@@ -1,0 +1,7 @@
+{
+  "name": "vird-kural-testleri",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "firebase emulators:exec --only firestore --project demo-vird \"node --test kurallar.test.js\"" },
+  "devDependencies": { "@firebase/rules-unit-testing": "^5.0.0", "firebase": "^12.0.0", "firebase-tools": "^14.0.0" }
+}

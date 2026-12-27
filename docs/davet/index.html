@@ -27,7 +27,7 @@
   <button class="s" id="copy">Davet linkini kopyala</button>
   <ol>
     <li>Vird yüklü değilse önce indirip kur (telefon "bilinmeyen kaynak" izni isteyebilir).</li>
-    <li>Sonra bu sayfaya dönüp <b>Vird'de aç</b>'a bas.</li>
+    <li>Sonra bu sayfaya dönüp <b>Vird'de aç</b> düğmesine bas.</li>
     <li>Açılmazsa linki kopyala, Vird'de “Davet linkin mi var?” kısmına yapıştır.</li>
   </ol>
   <small id="msg"></small>
@@ -37,12 +37,13 @@
   (function(){var R=46,r=R*0.7654,p=[];for(var i=0;i<16;i++){var a=(-90+i*22.5)*Math.PI/180,q=i%2?r:R;p.push((50+q*Math.cos(a)).toFixed(1)+','+(50+q*Math.sin(a)).toFixed(1));}document.getElementById('st').setAttribute('points',p.join(' '));})();
   var PKG='com.vird.aile';
   var t=(location.search.match(/[?&]t=([A-Za-z0-9]{10,40})/)||[])[1]||'';
+  var s=(location.search.match(/[?&]s=(\d{1,3})(?!\d)/)||[])[1]; var q='t='+t+(s?'&s='+s:'');
   var owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1]||'vird';
   document.getElementById('apk').href='https://github.com/'+owner+'/'+repo+'/releases/latest/download/vird.apk';
   var open=document.getElementById('open');
   if(!t){ document.getElementById('msg').textContent='Bu linkte davet bilgisi yok. Davet gönderen kişiden yeni bir link iste.'; open.style.display='none'; }
-  else if(/Android/i.test(navigator.userAgent)){ open.href='intent://davet?t='+t+'#Intent;scheme=vird;package='+PKG+';end'; }
-  else { open.href='vird://davet?t='+t; }
+  else if(/Android/i.test(navigator.userAgent)){ open.href='intent://davet?'+q+'#Intent;scheme=vird;package='+PKG+';end'; }
+  else { open.href='vird://davet?'+q; }
   document.getElementById('copy').onclick=function(){ var s=location.href; (navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(function(){ document.getElementById('msg').textContent='Link kopyalandı.'; },function(){ prompt('Linki kopyala:',s); }); };
 </script>
 </body>
