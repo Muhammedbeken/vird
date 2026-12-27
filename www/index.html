@@ -565,6 +565,8 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cobalt);flex:none
 .dz-score{margin:10px 2px 4px;font-weight:700}
 .tabbar button{font-size:.7rem}
 .sec{font-family:var(--serif);font-weight:600;font-size:1.25rem;margin:22px 2px 10px}
+.d-alt{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}.d-alt .btn{display:inline-flex;align-items:center;gap:8px}
+.daily{scroll-margin-top:84px}
 /* sürüm 29: dokunma alanları, küçük ekran, onay penceresi */
 :root{--chk:#7F9591}
 :root[data-theme="dark"]{--chk:#6F8C94}
@@ -1461,20 +1463,27 @@ async function checkUpdate(){
 /* Günün âyeti: anlamı kendi içinde tamamlanan seçilmiş âyet grupları (AYET_SECME); Arapçası Diyanet mushafından, meali Diyanet mealinden */
 function dayN(d){ return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); }
 function ayetOfDay(d){ const L=AYET_SECME,n=L.length; return L[((dayN(d)%n)+n)%n]; }
+/* "Başka âyet / hadis": düğmeye basıldıkça listede ilerler, hepsi görülmeden tekrar etmez. Ertesi gün kendiliğinden günün seçimine döner. */
+const DG={gun:'',ayet:0,hadis:0};
+function dgOff(k){ const t=iso(new Date()); if(DG.gun!==t){ DG.gun=t; DG.ayet=DG.hadis=0; } return DG[k]; }
+const ebob=(a,b)=>b?ebob(b,a%b):a;
+function dgSec(L,d,off){ const n=L.length; let st=Math.max(1,Math.floor(n*0.38)); while(ebob(st,n)!==1) st++; return L[(((dayN(d)+off*st)%n)+n)%n]; }
+const ayetNow=d=>dgSec(AYET_SECME,d,dgOff('ayet')),hadisNow=d=>dgSec(HADISLER,d,dgOff('hadis'));
+function dgBtn(k,ad){ return '<div class="d-alt"><button class="btn" data-baska="'+k+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg> Başka '+ad+'</button>'+(dgOff(k)?'<button class="linkbtn" data-baska="'+k+'0">Günün '+(k==='ayet'?'âyetine':'hadisine')+' dön</button>':'')+'</div>'; }
 function ayetRefs(e){ const r=[]; for(let a=e[1];a<=e[2];a++) r.push(e[0]+':'+a); return r; }
 function ayetRefText(e){ const s=SURELER[e[0]-1]||'',all=MMAP&&MMAP.cnt&&e[1]===1&&e[2]===MMAP.cnt[e[0]-1]; return s+' sûresi'+(all?' (tamamı)':', '+(e[1]===e[2]?e[1]+'. âyet':e[1]+'-'+e[2]+'. âyetler')); }
 let ayPre=0;
-function ayetPrefetch(d){ if(ayPre||!AYC) return; ayPre=1; const pg=new Set(); for(let i=0;i<3;i++){ const e=ayetOfDay(addDays(d,i)); for(const r of ayetRefs(e)) for(const sg of (AYC[r]||[])) pg.add(sg[0]); if(e[1]===1&&e[0]!==1&&e[0]!==9) pg.add(605); } for(const n of pg) mpImage(n).catch(()=>{}); }
+function ayetPrefetch(d){ if(ayPre||!AYC) return; ayPre=1; const pg=new Set(); for(const e of [ayetOfDay(d),ayetOfDay(addDays(d,1)),dgSec(AYET_SECME,d,1),dgSec(AYET_SECME,d,2)]){ for(const r of ayetRefs(e)) for(const sg of (AYC[r]||[])) pg.add(sg[0]); if(e[1]===1&&e[0]!==1&&e[0]!==9) pg.add(605); } for(const n of pg) mpImage(n).catch(()=>{}); }
 function dailyHTML(d,compact){
-  const e=ayetOfDay(d),refs=ayetRefs(e);
+  const e=ayetNow(d),refs=ayetRefs(e);
   if(MEALIX) setTimeout(()=>ayetPrefetch(d),1500); else if(!document.getElementById('acilis')) quranData().catch(()=>{});
   const meal=MEALIX?qMeal(refs):null,bes=e[1]===1&&e[0]!==1&&e[0]!==9;
   const a=(e[3]?'<p class="d-ctx">'+esc(e[3])+'</p>':'')+(bes?ayWrapHTML(['bes'],''):'')+ayWrapHTML(refs,'')+(meal?'<p class="d-tr">'+esc(meal)+'</p>':'<p class="d-tr muted">Yükleniyor…</p>')+'<p class="d-ref">'+esc(ayetRefText(e))+'</p>';
-  const H=HADISLER[(dayN(d)%HADISLER.length+HADISLER.length)%HADISLER.length];
+  const H=hadisNow(d),aT=dgOff('ayet')?'Bir âyet':'Günün âyeti',hT=dgOff('hadis')?'Bir hadis':'Günün hadisi';
   const src='<p class="d-src">'+(meal?'Meal: Diyanet İşleri Başkanlığı':'')+'</p>';
   const peek=x=>{ x=String(x||''); return x.length>70?x.slice(0,70).replace(/\s+\S*$/,'')+'…':x; };
-  return '<section class="card card-pad daily"><div class="vh"><h2 class="h2">Günün âyeti</h2>'+(meal?'<button class="btn shr" data-share="ayet" aria-label="Günün âyetini paylaş">'+SHICON+' Paylaş</button>':'')+'</div>'+a+src+'</section>'+
-    '<section class="card card-pad daily"><div class="vh"><h2 class="h2">Günün hadisi</h2><button class="btn shr" data-share="hadis" aria-label="Günün hadisini paylaş">'+SHICON+' Paylaş</button></div><p class="d-tr">'+esc(H[0])+'</p><p class="d-ref">'+esc(H[1])+'</p></section>';
+  return '<section class="card card-pad daily"><div class="vh"><h2 class="h2">'+aT+'</h2>'+(meal?'<button class="btn shr" data-share="ayet" aria-label="Âyeti paylaş">'+SHICON+' Paylaş</button>':'')+'</div>'+a+src+dgBtn('ayet','âyet')+'</section>'+
+    '<section class="card card-pad daily"><div class="vh"><h2 class="h2">'+hT+'</h2><button class="btn shr" data-share="hadis" aria-label="Hadisi paylaş">'+SHICON+' Paylaş</button></div><p class="d-tr">'+esc(H[0])+'</p><p class="d-ref">'+esc(H[1])+'</p>'+dgBtn('hadis','hadis')+'</section>';
 }
 
 function onBack(){
@@ -1987,8 +1996,8 @@ async function shareText(text,title){
 }
 function shareDaily(kind){
   const d=sod(new Date());
-  if(kind==='ayet'){ const e=ayetOfDay(d),m=qMeal(ayetRefs(e)); if(!m) return; shareText((e[3]?e[3]+':\n':'')+m+'\n('+ayetRefText(e)+')\n\nMeal: Diyanet İşleri Başkanlığı','Günün âyeti'); }
-  else { const H=HADISLER[(dayN(d)%HADISLER.length+HADISLER.length)%HADISLER.length]; shareText(H[0]+'\n('+H[1]+')','Günün hadisi'); }
+  if(kind==='ayet'){ const e=ayetNow(d),m=qMeal(ayetRefs(e)); if(!m) return; shareText((e[3]?e[3]+':\n':'')+m+'\n('+ayetRefText(e)+')\n\nMeal: Diyanet İşleri Başkanlığı','Günün âyeti'); }
+  else { const H=hadisNow(d); shareText(H[0]+'\n('+H[1]+')','Günün hadisi'); }
 }
 
 /* Kur'an-ı Kerim okuma: Diyanet İşleri Başkanlığı mushafının sayfaları (resim) ve Diyanet meali.
@@ -2425,6 +2434,9 @@ $('view').addEventListener('click',e=>{
   if(e.target.closest('[data-goto2]')){ state.tab='aile'; savePrefs(); render(); window.scrollTo(0,0); return; }
   if(e.target.closest('[data-vk="ayar"]')){ openSettings('vakit'); return; }
   if(e.target.closest('[data-vk="kible"]')){ openKible(); return; }
+  const bs=e.target.closest('[data-baska]'); if(bs){ const k=bs.dataset.baska.replace('0',''); dgOff(k); DG[k]=bs.dataset.baska.endsWith('0')?0:DG[k]+1; const kart=k==='ayet'?0:1; render();
+    const c=$('view').querySelectorAll('.daily')[kart]; if(c){ if(c.getBoundingClientRect().top<70) c.scrollIntoView({block:'start'}); if(c.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches) c.animate([{opacity:.35},{opacity:1}],{duration:220}); const b=c.querySelector('[data-baska]'); if(b) b.focus({preventScroll:true}); }
+    if(k==='ayet'&&AYC){ for(const rf of ayetRefs(dgSec(AYET_SECME,sod(new Date()),DG.ayet+1))) for(const sg of (AYC[rf]||[])) mpImage(sg[0]).catch(()=>{}); } return; }
   const sh=e.target.closest('[data-share]'); if(sh){ shareDaily(sh.dataset.share); return; }
   if(e.target.closest('[data-mushafgo]')){ openMushaf(null); return; }
   const il=e.target.closest('[data-ilim]'); if(il){ state.ilimSel=il.dataset.ilim||null; render(); window.scrollTo(0,0); enterAnim(); return; }
